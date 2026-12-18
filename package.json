@@ -1,1 +1,18 @@
-{"name":"chithi","version":"1.1.0","description":"চিঠি — Firebase real-time messaging app","private":true,"scripts":{"start":"firebase emulators:start --only hosting"},"devDependencies":{"firebase-tools":"^14.2.0"}}
+{
+  "name": "chithi",
+  "version": "1.2.0",
+  "description": "চিঠি — Firebase real-time messaging app",
+  "private": true,
+  "scripts": {
+    "start": "firebase emulators:start --only hosting",
+    "android:sync": "cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.4.3",
+    "@capacitor/core": "^7.4.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.4.3",
+    "firebase-tools": "^14.2.0"
+  }
+}
