@@ -60,6 +60,59 @@ jobs:
           p.write_text('\n'.join(out) + '\n')
           PY
 
+
+      - name: Apply Chithi launcher icon and force white system icons
+        run: |
+          python3 -m pip install --quiet pillow
+          python3 - <<'PY'
+          from pathlib import Path
+          from PIL import Image, ImageDraw
+          root = Path('android/app/src/main/res')
+          # Generate legacy launcher PNGs for every common Android density.
+          for folder, size in [('mipmap-mdpi',48),('mipmap-hdpi',72),('mipmap-xhdpi',96),('mipmap-xxhdpi',144),('mipmap-xxxhdpi',192)]:
+              d = root / folder
+              d.mkdir(parents=True, exist_ok=True)
+              im = Image.new('RGBA',(size,size),(31,42,107,255))
+              dr = ImageDraw.Draw(im)
+              r = int(size*.23)
+              dr.rounded_rectangle((0,0,size-1,size-1),radius=r,fill='#1F2A6B')
+              x0,y0,x1,y1 = int(size*.20),int(size*.31),int(size*.80),int(size*.72)
+              dr.rectangle((x0,y0,x1,y1),fill='white')
+              dr.line((x0,y0,int(size*.5),int(size*.56),x1,y0),fill='#E0482F',width=max(2,int(size*.055)),joint='curve')
+              rad=max(3,int(size*.07))
+              cx,cy=int(size*.5),int(size*.56)
+              dr.ellipse((cx-rad,cy-rad,cx+rad,cy+rad),fill='#F4A62A')
+              im.save(d/'ic_launcher.png')
+              im.save(d/'ic_launcher_round.png')
+          # Adaptive icon for Android 8+.
+          anydpi = root/'mipmap-anydpi-v26'
+          anydpi.mkdir(parents=True,exist_ok=True)
+          (anydpi/'ic_launcher.xml').write_text('''<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@color/chithi_icon_bg"/><foreground android:drawable="@drawable/chithi_icon_fg"/></adaptive-icon>''')
+          (anydpi/'ic_launcher_round.xml').write_text('''<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@color/chithi_icon_bg"/><foreground android:drawable="@drawable/chithi_icon_fg"/></adaptive-icon>''')
+          values=root/'values'
+          values.mkdir(parents=True,exist_ok=True)
+          (values/'chithi_icon.xml').write_text('''<resources><color name="chithi_icon_bg">#1F2A6B</color></resources>''')
+          drawable=root/'drawable'
+          drawable.mkdir(parents=True,exist_ok=True)
+          (drawable/'chithi_icon_fg.xml').write_text('''<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="100" android:viewportHeight="100"><path android:fillColor="#FFFFFF" android:pathData="M20,30h60v42h-60z"/><path android:fillColor="#00000000" android:strokeColor="#E0482F" android:strokeWidth="6" android:strokeLineJoin="round" android:pathData="M20,30L50,55L80,30"/><path android:fillColor="#F4A62A" android:pathData="M57,55a7,7 0,1 1,-14 0a7,7 0,1 1,14 0"/></vector>''')
+          # Explicitly enforce dark status-bar background with light (white) status icons.
+          for name in ['styles.xml']:
+              p=values/name
+              if p.exists():
+                  s=p.read_text()
+                  import re
+                  s=re.sub(r'<item name="android:windowLightStatusBar">.*?</item>','',s)
+                  s=s.replace('</style>','    <item name="android:windowLightStatusBar">false</item>\n        <item name="android:statusBarColor">#1F2A6B</item>\n    </style>',1)
+                  p.write_text(s)
+          v31=root/'values-v31'
+          p=v31/'styles.xml'
+          if p.exists():
+              s=p.read_text()
+              s=re.sub(r'<item name="android:windowLightStatusBar">.*?</item>','',s)
+              s=s.replace('</style>','    <item name="android:windowLightStatusBar">false</item>\n        <item name="android:statusBarColor">#1F2A6B</item>\n    </style>',1)
+              p.write_text(s)
+          PY
+
       - name: Build debug APK
         working-directory: android
         run: chmod +x gradlew && ./gradlew assembleDebug
