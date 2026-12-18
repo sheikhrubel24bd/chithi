@@ -7,15 +7,16 @@
 <main id="auth"><form id="form">
   <img src="assets/logo.svg" width="84" height="84" alt="চিঠি">
   <h1>চিঠি</h1><p>আপনার কথা, আপনার ঠিকানায়।</p>
-  <input id="u" placeholder="ইউজারনেম" autocomplete="username" autocapitalize="none" required>
-  <input id="p" type="password" placeholder="পাসওয়ার্ড" autocomplete="current-password" required>
+  <input id="name" placeholder="আপনার পূর্ণ নাম" autocomplete="name" hidden>
+  <input id="email" type="email" placeholder="ইমেইল ঠিকানা" autocomplete="email" required>
+  <input id="p" type="password" placeholder="পাসওয়ার্ড" autocomplete="current-password" minlength="6" required>
   <div id="err" role="alert"></div>
   <button id="go">লগইন করুন</button>
   <a href="#" id="sw">নতুন অ্যাকাউন্ট খুলুন</a>
 </form></main>
 <div id="app" hidden>
   <aside><header><b id="me"></b><button id="out" class="ghost">বের হন</button></header>
-    <input id="q" placeholder="ইউজারনেম খুঁজুন" autocapitalize="none">
+    <input id="q" placeholder="নাম দিয়ে খুঁজুন">
     <ul id="list"></ul></aside>
   <section id="chat">
     <div id="empty"><img src="assets/logo.svg" width="72" alt=""><p>বাঁ পাশ থেকে কাউকে খুঁজে প্রথম চিঠিটি লিখুন।</p></div>
