@@ -438,7 +438,7 @@ class _ChatViewState extends State<ChatView> {
   }
   Future<void> pickAndSendImage() async {
     if (sending || uploadingImage) return;
-    final file = await picker.pickImage(source: ImageSource.gallery, imageQuality: 82);
+    final file = await picker.pickImage(source: ImageSource.gallery, maxWidth: 1200, maxHeight: 1200, imageQuality: 45);
     if (file == null) return;
     setState(() => uploadingImage = true);
     try {
