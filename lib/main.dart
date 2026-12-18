@@ -293,7 +293,7 @@ class _HomePageState extends State<HomePage> {
   void _message(String text) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
 }
 
-class ChithiProfilePage extends StatelessWidget {
+class ChithiProfilePage extends StatefulWidget {
   final User user;
   final String displayName;
   final Future<void> Function() onLogout;
@@ -304,6 +304,103 @@ class ChithiProfilePage extends StatelessWidget {
     required this.onLogout,
   });
 
+  @override
+  State<ChithiProfilePage> createState() => _ChithiProfilePageState();
+}
+
+class _ChithiProfilePageState extends State<ChithiProfilePage> {
+  bool uploadingPhoto = false;
+  String? photoUrl;
+  final picker = ImagePicker();
+
+  @override
+  void initState() {
+    super.initState();
+    photoUrl = widget.user.photoURL;
+  }
+
+  Future<void> _pickProfilePhoto() async {
+    if (uploadingPhoto) return;
+    final file = await picker.pickImage(
+      source: ImageSource.gallery,
+      maxWidth: 512,
+      maxHeight: 512,
+      imageQuality: 35,
+    );
+    if (file == null) return;
+    setState(() => uploadingPhoto = true);
+    try {
+      final bytes = await file.readAsBytes();
+      if (bytes.length > 500 * 1024) {
+        throw Exception('ছবির সাইজ ৫০০ KB-এর বেশি। অন্য ছবি নির্বাচন করুন।');
+      }
+      final request = http.MultipartRequest(
+        'POST',
+        Uri.parse('https://api.cloudinary.com/v1_1/tmc3oz1q/image/upload'),
+      )
+        ..fields['upload_preset'] = 'chithi_images'
+        ..files.add(http.MultipartFile.fromBytes('file', bytes, filename: file.name));
+      final streamed = await request.send();
+      final response = await http.Response.fromStream(streamed);
+      final result = jsonDecode(response.body) as Map<String, dynamic>;
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        throw Exception((result['error']?['message'] ?? 'প্রোফাইল ছবি আপলোড করা যায়নি').toString());
+      }
+      final url = result['secure_url'] as String?;
+      if (url == null || url.isEmpty) throw Exception('ছবির URL পাওয়া যায়নি।');
+
+      await widget.user.updatePhotoURL(url);
+      await FirebaseFirestore.instance.collection('users').doc(widget.user.uid).set({
+        'photoUrl': url,
+      }, SetOptions(merge: true));
+      await widget.user.reload();
+      if (!mounted) return;
+      setState(() => photoUrl = FirebaseAuth.instance.currentUser?.photoURL ?? url);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('প্রোফাইল ছবি আপডেট হয়েছে।')),
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('প্রোফাইল ছবি আপডেট হয়নি: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => uploadingPhoto = false);
+    }
+  }
+
+  void _showPhoto() {
+    final url = photoUrl;
+    if (url == null || url.isEmpty) return;
+    showDialog<void>(
+      context: context,
+      builder: (_) => Dialog(
+        backgroundColor: Colors.black,
+        insetPadding: const EdgeInsets.all(12),
+        child: Stack(
+          children: [
+            Center(
+              child: InteractiveViewer(
+                minScale: 0.8,
+                maxScale: 4,
+                child: Image.network(url, fit: BoxFit.contain),
+              ),
+            ),
+            Positioned(
+              top: 4,
+              right: 4,
+              child: IconButton(
+                onPressed: () => Navigator.pop(context),
+                icon: const Icon(Icons.close, color: Colors.white),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   void _comingSoon(BuildContext context, String title) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text('$title সুবিধা শিগগিরই আসছে।')),
@@ -312,8 +409,8 @@ class ChithiProfilePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final name = displayName.isEmpty ? 'ব্যবহারকারী' : displayName;
-    final email = user.email ?? '';
+    final name = widget.displayName.isEmpty ? 'ব্যবহারকারী' : widget.displayName;
+    final email = widget.user.email ?? '';
     return Scaffold(
       backgroundColor: const Color(0xFFF7F7FC),
       body: Column(
@@ -326,19 +423,42 @@ class ChithiProfilePage extends StatelessWidget {
               bottom: false,
               child: Row(
                 children: [
-                  CircleAvatar(
-                    radius: 34,
-                    backgroundColor: const Color(0xFF9BA7D5),
-                    child: Text(name.characters.first,
-                      style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.bold)),
+                  Stack(
+                    children: [
+                      GestureDetector(
+                        onTap: _showPhoto,
+                        child: CircleAvatar(
+                          radius: 34,
+                          backgroundColor: const Color(0xFF9BA7D5),
+                          backgroundImage: photoUrl == null || photoUrl!.isEmpty ? null : NetworkImage(photoUrl!),
+                          child: photoUrl == null || photoUrl!.isEmpty
+                              ? Text(name.characters.first, style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.bold))
+                              : null,
+                        ),
+                      ),
+                      Positioned(
+                        right: 0,
+                        bottom: 0,
+                        child: InkWell(
+                          onTap: _pickProfilePhoto,
+                          borderRadius: BorderRadius.circular(20),
+                          child: CircleAvatar(
+                            radius: 13,
+                            backgroundColor: Colors.white,
+                            child: uploadingPhoto
+                                ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
+                                : const Icon(Icons.camera_alt, size: 16, color: navy),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                   const SizedBox(width: 16),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(name.toUpperCase(),
-                          maxLines: 1, overflow: TextOverflow.ellipsis,
+                        Text(name.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis,
                           style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.bold)),
                         const SizedBox(height: 5),
                         Text(email, maxLines: 1, overflow: TextOverflow.ellipsis,
@@ -371,7 +491,7 @@ class ChithiProfilePage extends StatelessWidget {
                   title: 'লগআউট',
                   color: orange,
                   onTap: () async {
-                    await onLogout();
+                    await widget.onLogout();
                     if (context.mounted) Navigator.of(context).pop();
                   },
                 ),
@@ -533,16 +653,36 @@ class _ChatViewState extends State<ChatView> {
                   if (m['type'] == 'image' && m['imageUrl'] != null)
                     ClipRRect(
                       borderRadius: BorderRadius.circular(9),
-                      child: Image.network(
-                        m['imageUrl'].toString(),
-                        width: 220,
-                        fit: BoxFit.cover,
-                        loadingBuilder: (context, child, progress) => progress == null
-                            ? child
-                            : const SizedBox(width: 220, height: 150, child: Center(child: CircularProgressIndicator())),
-                        errorBuilder: (context, error, stack) => const SizedBox(
-                          width: 220, height: 90,
-                          child: Center(child: Text('ছবি লোড হয়নি')),
+                      child: GestureDetector(
+                        onTap: () => showDialog<void>(
+                          context: context,
+                          builder: (_) => Dialog(
+                            backgroundColor: Colors.black,
+                            insetPadding: const EdgeInsets.all(10),
+                            child: Stack(children: [
+                              Center(child: InteractiveViewer(
+                                minScale: 0.8,
+                                maxScale: 5,
+                                child: Image.network(m['imageUrl'].toString(), fit: BoxFit.contain),
+                              )),
+                              Positioned(top: 2, right: 2, child: IconButton(
+                                onPressed: () => Navigator.pop(context),
+                                icon: const Icon(Icons.close, color: Colors.white),
+                              )),
+                            ]),
+                          ),
+                        ),
+                        child: Image.network(
+                          m['imageUrl'].toString(),
+                          width: 220,
+                          fit: BoxFit.cover,
+                          loadingBuilder: (context, child, progress) => progress == null
+                              ? child
+                              : const SizedBox(width: 220, height: 150, child: Center(child: CircularProgressIndicator())),
+                          errorBuilder: (context, error, stack) => const SizedBox(
+                            width: 220, height: 90,
+                            child: Center(child: Text('ছবি লোড হয়নি')),
+                          ),
                         ),
                       ),
                     )
