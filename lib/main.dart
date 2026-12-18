@@ -195,7 +195,7 @@ class _HomePageState extends State<HomePage> {
       const Text('চিঠি', style: TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.bold)),
       const Spacer(),
       PopupMenuButton<String>(iconColor: Colors.white, onSelected: (v) async {
-        if (v == 'profile') _message('প্রোফাইল: $myName');
+        if (v == 'profile') _showProfileMenu();
         if (v == 'about') _message('চিঠি — আপনজনের সাথে সহজ যোগাযোগ।');
         if (v == 'logout') await FirebaseAuth.instance.signOut();
       }, itemBuilder: (_) => const [
@@ -276,6 +276,71 @@ class _HomePageState extends State<HomePage> {
     chatId: chatId(me.uid,peerId!),
     onBack: () => setState(() { peerId=null; peerName=null; }),
   );
+
+  void _showProfileMenu() {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.white,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+      ),
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(22, 14, 22, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 42, height: 4,
+                decoration: BoxDecoration(color: const Color(0xFFD9DCEB), borderRadius: BorderRadius.circular(8)),
+              ),
+              const SizedBox(height: 24),
+              CircleAvatar(
+                radius: 38,
+                backgroundColor: const Color(0xFFEEF1FA),
+                child: Text(
+                  myName.isEmpty ? '?' : myName.characters.first,
+                  style: const TextStyle(color: navy, fontSize: 30, fontWeight: FontWeight.w600),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text(myName, style: const TextStyle(color: navy, fontSize: 22, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 4),
+              Text(me.email ?? '', style: const TextStyle(color: Colors.black54, fontSize: 14)),
+              const SizedBox(height: 22),
+              const Divider(height: 1),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.person_outline, color: navy),
+                title: const Text('প্রোফাইল তথ্য'),
+                subtitle: const Text('আপনার অ্যাকাউন্টের নাম ও ইমেইল'),
+                onTap: () => Navigator.pop(sheetContext),
+              ),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.info_outline, color: navy),
+                title: const Text('চিঠি সম্পর্কে'),
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  _message('চিঠি — আপনজনের সাথে সহজ ও নিরাপদ যোগাযোগ।');
+                },
+              ),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.logout, color: orange),
+                title: const Text('লগআউট', style: TextStyle(color: orange, fontWeight: FontWeight.w600)),
+                onTap: () async {
+                  Navigator.pop(sheetContext);
+                  await FirebaseAuth.instance.signOut();
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   void _message(String text) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
 }
