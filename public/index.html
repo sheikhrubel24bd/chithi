@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="bn"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>চিঠি</title><link rel="icon" href="assets/logo.svg">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600&family=Noto+Serif+Bengali:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css"></head><body>
+<main id="auth"><form id="form">
+  <img src="assets/logo.svg" width="84" height="84" alt="চিঠি">
+  <h1>চিঠি</h1><p>আপনার কথা, আপনার ঠিকানায়।</p>
+  <input id="u" placeholder="ইউজারনেম" autocomplete="username" autocapitalize="none" required>
+  <input id="p" type="password" placeholder="পাসওয়ার্ড" autocomplete="current-password" required>
+  <div id="err" role="alert"></div>
+  <button id="go">লগইন করুন</button>
+  <a href="#" id="sw">নতুন অ্যাকাউন্ট খুলুন</a>
+</form></main>
+<div id="app" hidden>
+  <aside><header><b id="me"></b><button id="out" class="ghost">বের হন</button></header>
+    <input id="q" placeholder="ইউজারনেম খুঁজুন" autocapitalize="none">
+    <ul id="list"></ul></aside>
+  <section id="chat">
+    <div id="empty"><img src="assets/logo.svg" width="72" alt=""><p>বাঁ পাশ থেকে কাউকে খুঁজে প্রথম চিঠিটি লিখুন।</p></div>
+    <header class="top" hidden><button id="back" class="ghost">‹</button><b id="who"></b></header>
+    <div id="msgs"></div>
+    <form id="send" hidden><input id="t" placeholder="চিঠি লিখুন…" autocomplete="off"><button>পাঠান</button></form>
+  </section>
+</div>
+<script src="app.js"></script></body></html>
