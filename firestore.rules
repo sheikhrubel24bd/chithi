@@ -52,5 +52,47 @@ service cloud.firestore {
     allow update, delete: if false;
    }
   }
+
+  match /calls/{callId} {
+   function isParticipant() {
+    return signedIn()
+      && (request.auth.uid == resource.data.callerUid
+        || request.auth.uid == resource.data.calleeUid);
+   }
+   allow create: if signedIn()
+     && request.resource.data.callerUid == request.auth.uid
+     && request.resource.data.calleeUid is string
+     && request.resource.data.calleeUid != request.auth.uid
+     && request.resource.data.status == 'ringing'
+     && request.resource.data.callType in ['audio', 'video'];
+   allow get, list: if signedIn()
+     && (request.auth.uid == resource.data.callerUid
+       || request.auth.uid == resource.data.calleeUid);
+   allow update: if isParticipant()
+     && request.resource.data.callerUid == resource.data.callerUid
+     && request.resource.data.calleeUid == resource.data.calleeUid
+     && request.resource.data.callType == resource.data.callType
+     && request.resource.data.diff(resource.data).affectedKeys()
+       .hasOnly(['status', 'offer', 'answer', 'endedAt']);
+   allow delete: if false;
+
+   match /{candidateCollection}/{candidateId} {
+    function callData() {
+     return get(/databases/$(database)/documents/calls/$(callId)).data;
+    }
+    function callParticipant() {
+     return signedIn()
+       && (request.auth.uid == callData().callerUid
+         || request.auth.uid == callData().calleeUid);
+    }
+    allow read: if callParticipant()
+      && candidateCollection in ['callerCandidates', 'calleeCandidates'];
+    allow create: if callParticipant()
+      && candidateCollection in ['callerCandidates', 'calleeCandidates']
+      && request.resource.data.keys().hasOnly(['candidate', 'sdpMid', 'sdpMLineIndex']);
+    allow update, delete: if false;
+   }
+  }
+
  }
 }
