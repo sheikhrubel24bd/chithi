@@ -1,10 +1,1 @@
-{
-  "name": "chithi",
-  "version": "1.0.0",
-  "description": "চিঠি — রিয়েলটাইম মেসেজিং অ্যাপ",
-  "main": "server.js",
-  "scripts": { "start": "node server.js" },
-  "engines": { "node": ">=18" },
-  "dependencies": { "express": "^4.19.2", "ws": "^8.17.0" },
-  "license": "MIT"
-}
+{"name":"chithi","version":"1.1.0","description":"চিঠি — Firebase real-time messaging app","private":true,"scripts":{"start":"firebase emulators:start --only hosting"},"devDependencies":{"firebase-tools":"^14.2.0"}}
