@@ -52,3 +52,23 @@ body{font-family:'Hind Siliguri',system-ui,sans-serif;color:var(--ink);backgroun
   .side-head{padding-top:calc(env(safe-area-inset-top) + 12px);padding-bottom:12px}
   .side-head .brand,.side-head .head-actions{transform:translateY(4px)}
 }
+
+
+/* Home navigation belongs at the bottom; keep the brand header full-width at top */
+#sidebar{display:flex;flex-direction:column;min-height:0;height:100%;padding-bottom:0}
+.side-head{order:0;flex:0 0 104px;height:104px;min-height:104px;align-items:flex-end;padding:0 18px 14px;background:var(--navy)}
+.side-head .brand,.side-head .head-actions{transform:translateY(0)}
+.side-head .brand img{width:42px;height:42px}
+.side-head .brand b{font-size:32px}
+.side-head .icon-btn{width:46px;height:46px;font-size:30px}
+.home-tabs{order:10;flex:0 0 calc(76px + env(safe-area-inset-bottom));height:calc(76px + env(safe-area-inset-bottom));padding:8px 0 calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--line);border-bottom:0;background:#fff}
+.home-tab{align-items:center;gap:5px;flex-direction:column;font-size:14px;padding:5px 2px 8px}
+.home-tab .ti{width:23px;height:23px}
+.search-wrap{margin-top:14px}
+#list{flex:1 1 auto;min-height:0}
+@media(max-width:760px){
+ #sidebar{height:100%;height:100dvh}
+ .side-head{flex-basis:104px;height:104px;min-height:104px;padding:0 18px 14px}
+ .side-head .brand,.side-head .head-actions{transform:none}
+ .home-tabs{flex-basis:calc(76px + env(safe-area-inset-bottom));height:calc(76px + env(safe-area-inset-bottom))}
+}
