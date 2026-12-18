@@ -443,8 +443,8 @@ class _ChatViewState extends State<ChatView> {
     setState(() => uploadingImage = true);
     try {
       final bytes = await file.readAsBytes();
-      if (bytes.length > 8 * 1024 * 1024) {
-        throw Exception('ছবির সাইজ ৮ MB-এর বেশি হতে পারবে না।');
+      if (bytes.length > 2 * 1024 * 1024) {
+        throw Exception('কমপ্রেস করার পরও ছবির সাইজ ২ MB-এর বেশি। ছোট ছবি নির্বাচন করুন।');
       }
       final name = file.name.toLowerCase();
       final allowed = ['.jpg', '.jpeg', '.png', '.webp', '.gif'];
