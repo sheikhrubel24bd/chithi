@@ -1,17 +1,22 @@
 # চিঠি
+Firebase Authentication ও Cloud Firestore-ভিত্তিক রিয়েলটাইম ব্যক্তিগত চ্যাট।
 
-রিয়েলটাইম মেসেজিং অ্যাপ — ইউজারনেম ও পাসওয়ার্ড দিয়ে অ্যাকাউন্ট, ইউজার খোঁজা, এক-এক চ্যাট। কোনো ডেমো তথ্য নেই; সব ডেটা আপনার নিজের ব্যবহারকারীদের।
+## Firebase সেটআপ
+1. Firebase Console-এ Project তৈরি করুন।
+2. Authentication → Sign-in method → Email/Password চালু করুন।
+3. Firestore Database তৈরি করুন।
+4. Project settings → Your apps → Web app থেকে config কপি করে `public/firebase.js`-এ বসান।
+5. Firestore Rules-এ `firestore.rules` প্রকাশ করুন।
+6. Firebase Hosting-এ `public` ফোল্ডার deploy করুন।
 
-## চালানোর নিয়ম
+## Hosting
 ```bash
-npm install
-npm start        # http://localhost:3000
+npm install -g firebase-tools
+firebase login
+firebase init hosting
+# public directory: public
+firebase deploy
 ```
-`PORT` পরিবেশ ভেরিয়েবল দিয়ে পোর্ট বদলানো যায়। Node.js 18+ লাগবে।
+Spark free plan-এ সীমার মধ্যে ব্যবহার করুন। Blaze upgrade বা billing prompt এলে এখনই upgrade করবেন না।
 
-## গঠন
-- `server.js` — Express API + WebSocket (পাসওয়ার্ড scrypt দিয়ে হ্যাশ করা, ডেটা `data/db.json` ফাইলে)
-- `public/` — ফ্রন্টএন্ড (HTML/CSS/JS) ও `assets/logo.svg`
-
-## প্রোডাকশনের আগে
-HTTPS ব্যবহার করুন, `data/db.json`-এর বদলে ডেটাবেস (PostgreSQL ইত্যাদি) বসান, আর লগইনে রেট-লিমিট যোগ করুন।
+ইউজারনেম Authentication-এর অভ্যন্তরীণ email alias হিসেবে ব্যবহৃত হয়; ব্যবহারকারীকে ইমেইল দিতে হয় না। `server.js` আর চ্যাটে ব্যবহৃত হয় না।
