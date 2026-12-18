@@ -37,6 +37,23 @@ jobs:
       - name: Sync web app to Android
         run: npx cap sync android
 
+      - name: Set Android status bar to white icons
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p = Path('android/app/src/main/res/values/styles.xml')
+          s = p.read_text()
+          pattern = r'(<style name="AppTheme(?:\\.NoActionBar)?"[^>]*>)(.*?)(</style>)'
+          def patch(m):
+              body = re.sub(r'\\s*<item name="android:windowLightStatusBar">.*?</item>', '', m.group(2))
+              return m.group(1) + body + '\\n        <item name="android:windowLightStatusBar">false</item>' + m.group(3)
+          s, n = re.subn(pattern, patch, s, flags=re.S)
+          if not n:
+              raise SystemExit('Could not find AppTheme styles to set white status bar icons')
+          p.write_text(s)
+          PY
+
       - name: Build debug APK
         working-directory: android
         run: chmod +x gradlew && ./gradlew assembleDebug
