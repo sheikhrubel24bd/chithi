@@ -14,6 +14,7 @@ dependencies:
   firebase_auth: ^6.1.1
   cloud_firestore: ^6.1.0
   flutter_svg: ^2.2.3
+  flutter_native_splash: ^2.4.6
 
 dev_dependencies:
   flutter_test:
@@ -24,3 +25,11 @@ flutter:
   uses-material-design: true
   assets:
     - assets/chithi_logo.svg
+
+flutter_native_splash:
+  color: "#1F2A6B"
+  android: true
+  ios: false
+  web: false
+  android_12:
+    color: "#1F2A6B"
