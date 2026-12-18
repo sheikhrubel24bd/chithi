@@ -23,6 +23,8 @@ jobs:
         run: flutter create --platforms=android --org com.chithi --project-name chithi .
       - name: Install Flutter packages
         run: flutter pub get
+      - name: Generate native Android splash screen
+        run: dart run flutter_native_splash:create
       - name: Analyze app source
         run: flutter analyze --no-fatal-infos lib
       - name: Build Android APK
