@@ -18,7 +18,15 @@ const firebaseOptions = FirebaseOptions(
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(\n    statusBarColor: navy,\n    statusBarIconBrightness: Brightness.light,\n    statusBarBrightness: Brightness.dark,\n    systemNavigationBarColor: Colors.white,\n    systemNavigationBarIconBrightness: Brightness.dark,\n  ));\n  await Firebase.initializeApp(options: firebaseOptions);\n  runApp(const ChithiApp());
+  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
+    statusBarColor: navy,
+    statusBarIconBrightness: Brightness.light,
+    statusBarBrightness: Brightness.dark,
+    systemNavigationBarColor: Colors.white,
+    systemNavigationBarIconBrightness: Brightness.dark,
+  ));
+  await Firebase.initializeApp(options: firebaseOptions);
+  runApp(const ChithiApp());
 }
 
 class ChithiApp extends StatelessWidget {
@@ -48,14 +56,31 @@ class ChithiApp extends StatelessWidget {
   );
 }
 
-class ChithiSplashScreen extends StatelessWidget {\n  const ChithiSplashScreen({super.key});\n  @override\n  Widget build(BuildContext context) => const Scaffold(\n    backgroundColor: navy,\n    body: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [\n      SizedBox(width: 112, height: 112, child: SvgPicture.asset('assets/chithi_logo.svg')),\n      SizedBox(height: 16),\n      Text('চিঠি', style: TextStyle(color: Colors.white, fontSize: 46, fontWeight: FontWeight.bold)),\n      SizedBox(height: 8),\n      Text('আপনজনের সাথে সহজ ও নিরাপদ যোগাযোগ', style: TextStyle(color: Colors.white70, fontSize: 15)),\n      SizedBox(height: 30),\n      SizedBox(width: 26, height: 26, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5)),\n    ])),\n  );\n}\n\nclass AuthGate extends StatelessWidget {
+class ChithiSplashScreen extends StatelessWidget {
+  const ChithiSplashScreen({super.key});
+  @override
+  Widget build(BuildContext context) => const Scaffold(
+    backgroundColor: navy,
+    body: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+      SizedBox(width: 112, height: 112, child: SvgPicture.asset('assets/chithi_logo.svg')),
+      SizedBox(height: 16),
+      Text('চিঠি', style: TextStyle(color: Colors.white, fontSize: 46, fontWeight: FontWeight.bold)),
+      SizedBox(height: 8),
+      Text('আপনজনের সাথে সহজ ও নিরাপদ যোগাযোগ', style: TextStyle(color: Colors.white70, fontSize: 15)),
+      SizedBox(height: 30),
+      SizedBox(width: 26, height: 26, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5)),
+    ])),
+  );
+}
+
+class AuthGate extends StatelessWidget {
   const AuthGate({super.key});
   @override
   Widget build(BuildContext context) => StreamBuilder<User?>(
     stream: FirebaseAuth.instance.authStateChanges(),
     builder: (context, snap) {
       if (snap.connectionState == ConnectionState.waiting) {
-        return const Scaffold(body: Center(child: CircularProgressIndicator()));
+        return const ChithiSplashScreen();
       }
       return snap.data == null ? const LoginPage() : const HomePage();
     },
