@@ -19,7 +19,7 @@ const firebaseOptions = FirebaseOptions(
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
-    statusBarColor: navy,
+    statusBarColor: Colors.transparent,
     statusBarIconBrightness: Brightness.light,
     statusBarBrightness: Brightness.dark,
     systemNavigationBarColor: Colors.white,
@@ -188,7 +188,7 @@ class _HomePageState extends State<HomePage> {
     return Scaffold(body: peerId == null ? sidebar : conversation);
   }
 
-  Widget _sidebar() => SafeArea(child: Column(children: [
+  Widget _sidebar() => Container(color: navy, child: SafeArea(child: Container(color: Colors.white, child: Column(children: [
     Container(height: 76, color: navy, padding: const EdgeInsets.symmetric(horizontal: 18), child: Row(children: [
       SizedBox(width: 46, height: 46, child: SvgPicture.asset('assets/chithi_logo.svg')),
       const SizedBox(width: 10),
@@ -217,7 +217,7 @@ class _HomePageState extends State<HomePage> {
         NavigationDestination(icon: Icon(Icons.contacts_outlined), label: 'কন্টাক্ট'),
       ],
     ),
-  ]));
+  ]))));
 
   Widget _placeholder(String text) => Center(child: Text(text, textAlign: TextAlign.center));
   Widget _chatsList() => StreamBuilder<QuerySnapshot<Map<String,dynamic>>>(
