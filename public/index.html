@@ -16,11 +16,11 @@
   <a href="#" id="sw">নতুন অ্যাকাউন্ট খুলুন</a>
 </form></main>
 <div id="app" hidden>
-  <aside><header><b id="me"></b><button id="out" class="ghost">বের হন</button></header>
-    <input id="q" placeholder="নাম দিয়ে খুঁজুন">
+  <aside><header><div><b id="me"></b><small class="welcome"> — আপনার চিঠির ঠিকানা</small></div><button id="out" class="ghost">বের হন</button></header>
+    <div class="search-title">কাকে চিঠি লিখবেন?</div><input id="q" placeholder="নাম লিখে খুঁজুন…"><div id="appError" role="alert"></div>
     <ul id="list"></ul></aside>
   <section id="chat">
-    <div id="empty"><img src="assets/logo.svg" width="72" alt=""><p>বাঁ পাশ থেকে কাউকে খুঁজে প্রথম চিঠিটি লিখুন।</p></div>
+    <div id="empty"><img src="assets/logo.svg" width="88" alt=""><h2>চিঠি</h2><p>নাম দিয়ে খুঁজুন, তারপর চিঠি পাঠান।</p></div>
     <header class="top" hidden><button id="back" class="ghost">‹</button><b id="who"></b></header>
     <div id="msgs"></div>
     <form id="send" hidden><input id="t" placeholder="চিঠি লিখুন…" autocomplete="off"><button>পাঠান</button></form>
