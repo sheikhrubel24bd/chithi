@@ -41,22 +41,26 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          import re
           root = Path('android/app/src/main/res')
           files = list(root.glob('values*/styles.xml'))
           if not files:
               raise SystemExit('Android styles.xml not found')
           for p in files:
-              s = p.read_text()
-              def fix(m):
-                  tag = m.group(0)
-                  if 'AppTheme' not in tag:
-                      return tag
-                  tag = re.sub(r'\\s*<item name="android:windowLightStatusBar">.*?</item>', '', tag, flags=re.S)
-                  tag = re.sub(r'\\s*<item name="android:statusBarColor">.*?</item>', '', tag, flags=re.S)
-                  return tag.replace('</style>', '    <item name="android:windowLightStatusBar">false</item>\\n        <item name="android:statusBarColor">#1F2A6B</item>\\n    </style>')
-              s = re.sub(r'<style\\b[^>]*>.*?</style>', fix, s, flags=re.S)
-              p.write_text(s)
+              out = []
+              in_app_theme = False
+              for line in p.read_text().splitlines():
+                  if '<style' in line and 'AppTheme' in line:
+                      in_app_theme = True
+                      out.append(line)
+                      continue
+                  if in_app_theme and ('android:windowLightStatusBar' in line or 'android:statusBarColor' in line):
+                      continue
+                  if in_app_theme and '</style>' in line:
+                      out.append('        <item name="android:windowLightStatusBar">false</item>')
+                      out.append('        <item name="android:statusBarColor">#1F2A6B</item>')
+                      in_app_theme = False
+                  out.append(line)
+              p.write_text('\\n'.join(out) + '\\n')
           PY
 
       - name: Apply Chithi launcher icon and force white system icons
