@@ -615,6 +615,32 @@ class _ChatViewState extends State<ChatView> {
           isCaller: true,
         ),
       ));
+      // Save a call event in the same chat so both people can see call history.
+      final finished = await ref.get();
+      final callData = finished.data() ?? <String,dynamic>{};
+      final status = (callData['status'] ?? 'missed').toString();
+      final created = callData['createdAt'] as Timestamp?;
+      final ended = callData['endedAt'] as Timestamp?;
+      final duration = created != null && ended != null
+          ? ended.toDate().difference(created.toDate()).inSeconds.clamp(0, 86400)
+          : 0;
+      final historyStatus = status == 'rejected' ? 'missed' : status;
+      final label = type == 'video' ? 'ভিডিও কল' : 'অডিও কল';
+      await FirebaseFirestore.instance.collection('chats').doc(widget.chatId)
+          .collection('messages').add({
+        'senderUid': me.uid,
+        'senderName': widget.myName,
+        'type': 'call',
+        'callId': ref.id,
+        'callType': type,
+        'callStatus': historyStatus,
+        'durationSeconds': duration,
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+      await FirebaseFirestore.instance.collection('chats').doc(widget.chatId).set({
+        'lastMessage': historyStatus == 'missed' ? 'মিসড $label' : label,
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('কল শুরু করা যায়নি: $e')),
@@ -764,6 +790,26 @@ class _ChatViewState extends State<ChatView> {
                         ),
                       ),
                     )
+                  else if (m['type'] == 'call')
+                    Row(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(
+                        m['callStatus'] == 'missed' ? Icons.call_missed
+                          : (m['callType'] == 'video' ? Icons.videocam : Icons.call),
+                        color: m['callStatus'] == 'missed'
+                          ? (mine ? Colors.orangeAccent : orange)
+                          : (mine ? Colors.white : navy),
+                      ),
+                      const SizedBox(width: 8),
+                      Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(
+                          '${m['callStatus'] == 'missed' ? 'মিসড ' : ''}${m['callType'] == 'video' ? 'ভিডিও কল' : 'অডিও কল'}',
+                          style: TextStyle(color: mine ? Colors.white : navy, fontWeight: FontWeight.w600),
+                        ),
+                        if ((m['durationSeconds'] as num? ?? 0) > 0)
+                          Text('সময়: ${((m['durationSeconds'] as num).toInt() ~/ 60).toString().padLeft(2,'0')}:${((m['durationSeconds'] as num).toInt() % 60).toString().padLeft(2,'0')}',
+                            style: TextStyle(color: mine ? Colors.white70 : Colors.black54, fontSize: 12)),
+                      ]),
+                    ])
                   else
                     Text((m['text'] ?? '').toString(), style: TextStyle(color: mine ? Colors.white : navy, fontSize: 16)),
                   if (time != null) Text('${time.hour.toString().padLeft(2,'0')}:${time.minute.toString().padLeft(2,'0')}', style: TextStyle(color: mine ? Colors.white70 : Colors.black54, fontSize: 11)),
