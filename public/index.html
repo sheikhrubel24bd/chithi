@@ -18,9 +18,10 @@
 </form></main>
 <div id="app" hidden>
  <aside id="sidebar">
-  <header class="side-head"><div class="brand"><img src="assets/logo.svg" alt=""><b>চিঠি</b></div><div class="account"><span id="me"></span><button id="out" class="icon-btn" aria-label="লগআউট" title="লগআউট">↪</button></div></header>
+  <header class="side-head"><div class="brand"><img src="assets/logo.svg" alt=""><b>চিঠি</b></div><div class="head-actions"><button id="menuBtn" class="icon-btn" aria-label="মেনু">⋮</button><div id="menuPanel" class="menu-panel" hidden><button id="profileBtn">👤　আমার প্রোফাইল</button><button id="settingsBtn">⚙　সেটিংস</button><button id="aboutBtn">ⓘ　অ্যাপ সম্পর্কে</button><button id="out">↪　লগআউট</button></div></div></header>
+  <nav class="home-tabs" aria-label="প্রধান বিভাগ"><button class="home-tab active" data-tab="chats">▢ <span>চ্যাট</span></button><button class="home-tab" data-tab="groups">♧ <span>গ্রুপ</span></button><button class="home-tab" data-tab="contacts">♙ <span>পরিচিতি</span></button></nav>
   <div class="search-wrap"><span>⌕</span><input id="q" placeholder="নাম দিয়ে খুঁজুন" autocomplete="off"></div>
-  <div id="appError" role="alert"></div><div class="list-label">চ্যাট ও পরিচিতি</div><ul id="list"></ul>
+  <div id="appError" role="alert"></div><div id="listTitle" class="list-label">সাম্প্রতিক চ্যাট</div><ul id="list"></ul><div id="tabHint" class="hint" hidden></div>
  </aside>
  <section id="chat">
   <div id="empty"><div class="welcome-art"><img src="assets/logo.svg" alt="চিঠি"></div><h2>চিঠিতে স্বাগতম</h2><p>নতুন চিঠি শুরু করতে বাম পাশের সার্চ বক্সে নাম লিখুন।</p><small>আপনার কথোপকথন এখানে নিরাপদে দেখা যাবে।</small></div>
