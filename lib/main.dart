@@ -7,6 +7,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:http/http.dart' as http;
+import 'package:flutter_webrtc/flutter_webrtc.dart';
+import 'dart:async';
 
 const navy = Color(0xFF1F2A6B);
 const orange = Color(0xFFE85A36);
@@ -168,6 +170,8 @@ class HomePage extends StatefulWidget {
   State<HomePage> createState() => _HomePageState();
 }
 class _HomePageState extends State<HomePage> {
+  StreamSubscription<QuerySnapshot<Map<String,dynamic>>>? _incomingCallsSub;
+  final Set<String> _handledIncomingCalls = {};
   int tab = 0;
   String search = '';
   String? peerId, peerName;
@@ -176,7 +180,63 @@ class _HomePageState extends State<HomePage> {
   String get myName => me.displayName ?? 'ব্যবহারকারী';
   String chatId(String a, String b) { final ids = [a,b]..sort(); return ids.join('__'); }
   @override
-  void dispose() { searchController.dispose(); super.dispose(); }
+  void initState() {
+    super.initState();
+    _incomingCallsSub = FirebaseFirestore.instance.collection('calls')
+      .where('calleeUid', isEqualTo: me.uid)
+      .where('status', isEqualTo: 'ringing')
+      .snapshots().listen((snapshot) {
+        for (final doc in snapshot.docs) {
+          if (_handledIncomingCalls.contains(doc.id)) continue;
+          _handledIncomingCalls.add(doc.id);
+          final data = doc.data();
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted) return;
+            Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => IncomingCallPage(
+                callId: doc.id,
+                callerUid: data['callerUid'].toString(),
+                callerName: (data['callerName'] ?? 'ব্যবহারকারী').toString(),
+                callType: (data['callType'] ?? 'audio').toString(),
+              ),
+            ));
+          });
+        }
+      });
+  }
+
+  @override
+  void dispose() { _incomingCallsSub?.cancel(); searchController.dispose(); super.dispose(); }
+
+  Future<void> _startCall(String type) async {
+    if (peerId == null) return;
+    try {
+      final ref = FirebaseFirestore.instance.collection('calls').doc();
+      await ref.set({
+        'callerUid': me.uid,
+        'callerName': myName,
+        'calleeUid': peerId,
+        'calleeName': peerName ?? 'ব্যবহারকারী',
+        'callType': type,
+        'status': 'ringing',
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+      if (!mounted) return;
+      await Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => CallPage(
+          callId: ref.id,
+          peerUid: peerId!,
+          peerName: peerName ?? 'ব্যবহারকারী',
+          callType: type,
+          isCaller: true,
+        ),
+      ));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('কল শুরু করা যায়নি: $e')),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -639,16 +699,12 @@ class _ChatViewState extends State<ChatView> {
         actions: [
           IconButton(
             tooltip: 'অডিও কল (শিগগিরই আসছে)',
-            onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('অডিও কল সুবিধা শিগগিরই আসছে।')),
-            ),
+            onPressed: () => _startCall('audio'),
             icon: const Icon(Icons.call_outlined),
           ),
           IconButton(
             tooltip: 'ভিডিও কল (শিগগিরই আসছে)',
-            onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('ভিডিও কল সুবিধা শিগগিরই আসছে।')),
-            ),
+            onPressed: () => _startCall('video'),
             icon: const Icon(Icons.videocam_outlined),
           ),
           const SizedBox(width: 6),
@@ -728,6 +784,356 @@ class _ChatViewState extends State<ChatView> {
           IconButton.filled(onPressed: sending ? null : send, style: IconButton.styleFrom(backgroundColor: navy, foregroundColor: Colors.white), icon: sending ? const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2,color:Colors.white)) : const Icon(Icons.send)),
         ]))),
       ]),
+    );
+  }
+}
+
+
+class IncomingCallPage extends StatelessWidget {
+  final String callId, callerUid, callerName, callType;
+  const IncomingCallPage({
+    super.key, required this.callId, required this.callerUid,
+    required this.callerName, required this.callType,
+  });
+
+  Future<void> _reject(BuildContext context) async {
+    await FirebaseFirestore.instance.collection('calls').doc(callId).update({
+      'status': 'rejected', 'endedAt': FieldValue.serverTimestamp(),
+    });
+    if (context.mounted) Navigator.pop(context);
+  }
+
+  Future<void> _answer(BuildContext context) async {
+    await Navigator.of(context).pushReplacement(MaterialPageRoute<void>(
+      builder: (_) => CallPage(
+        callId: callId,
+        peerUid: callerUid,
+        peerName: callerName,
+        callType: callType,
+        isCaller: false,
+      ),
+    ));
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: navy,
+    body: SafeArea(child: Center(child: Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        const CircleAvatar(radius: 54, backgroundColor: Colors.white24,
+          child: Icon(Icons.person, size: 62, color: Colors.white)),
+        const SizedBox(height: 22),
+        Text(callerName, style: const TextStyle(color: Colors.white, fontSize: 27, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 8),
+        Text(callType == 'video' ? 'ভিডিও কল আসছে...' : 'অডিও কল আসছে...',
+          style: const TextStyle(color: Colors.white70, fontSize: 17)),
+        const SizedBox(height: 58),
+        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          _CallAction(icon: Icons.call_end, label: 'রিজেক্ট', color: orange,
+            onTap: () => _reject(context)),
+          const SizedBox(width: 54),
+          _CallAction(icon: callType == 'video' ? Icons.videocam : Icons.call,
+            label: 'রিসিভ', color: Colors.green,
+            onTap: () => _answer(context)),
+        ]),
+      ],
+    ))),
+  );
+}
+
+class _CallAction extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final Color color;
+  final VoidCallback onTap;
+  const _CallAction({required this.icon, required this.label, required this.color, required this.onTap});
+  @override
+  Widget build(BuildContext context) => Column(children: [
+    InkWell(onTap: onTap, borderRadius: BorderRadius.circular(40),
+      child: CircleAvatar(radius: 31, backgroundColor: color,
+        child: Icon(icon, color: Colors.white, size: 29))),
+    const SizedBox(height: 9),
+    Text(label, style: const TextStyle(color: Colors.white)),
+  ]);
+}
+
+class CallPage extends StatefulWidget {
+  final String callId, peerUid, peerName, callType;
+  final bool isCaller;
+  const CallPage({
+    super.key, required this.callId, required this.peerUid,
+    required this.peerName, required this.callType, required this.isCaller,
+  });
+  @override
+  State<CallPage> createState() => _CallPageState();
+}
+
+class _CallPageState extends State<CallPage> {
+  final RTCVideoRenderer _localRenderer = RTCVideoRenderer();
+  final RTCVideoRenderer _remoteRenderer = RTCVideoRenderer();
+  RTCPeerConnection? _peer;
+  MediaStream? _localStream;
+  StreamSubscription<DocumentSnapshot<Map<String,dynamic>>>? _callSub;
+  StreamSubscription<QuerySnapshot<Map<String,dynamic>>>? _candidateSub;
+  Timer? _durationTimer;
+  bool _muted = false, _cameraOff = false, _speaker = true;
+  bool _connected = false, _initializing = true, _ending = false;
+  String? _error;
+  int _seconds = 0;
+  final Set<String> _seenCandidates = {};
+
+  DocumentReference<Map<String,dynamic>> get _call =>
+    FirebaseFirestore.instance.collection('calls').doc(widget.callId);
+
+  @override
+  void initState() {
+    super.initState();
+    _initializeCall();
+  }
+
+  Future<void> _initializeCall() async {
+    try {
+      await _localRenderer.initialize();
+      await _remoteRenderer.initialize();
+      final video = widget.callType == 'video';
+      _localStream = await navigator.mediaDevices.getUserMedia({
+        'audio': true,
+        'video': video ? {
+          'facingMode': 'user',
+          'width': {'ideal': 640},
+          'height': {'ideal': 480},
+          'frameRate': {'ideal': 20, 'max': 24},
+        } : false,
+      });
+      _localRenderer.srcObject = _localStream;
+      _peer = await createPeerConnection({
+        'iceServers': [
+          {'urls': 'stun:stun.l.google.com:19302'},
+          {'urls': 'stun:stun1.l.google.com:19302'},
+        ],
+        'sdpSemantics': 'unified-plan',
+      });
+      for (final track in _localStream!.getTracks()) {
+        await _peer!.addTrack(track, _localStream!);
+      }
+      _peer!.onTrack = (event) {
+        if (event.streams.isNotEmpty && mounted) {
+          setState(() {
+            _remoteRenderer.srcObject = event.streams.first;
+            _connected = true;
+          });
+          _startDuration();
+        }
+      };
+      _peer!.onConnectionState = (state) {
+        if (state == RTCPeerConnectionState.RTCPeerConnectionStateConnected) {
+          if (mounted) setState(() => _connected = true);
+          _startDuration();
+        } else if (state == RTCPeerConnectionState.RTCPeerConnectionStateFailed) {
+          if (mounted) setState(() => _error = 'নেটওয়ার্ক সংযোগ তৈরি হয়নি।');
+        }
+      };
+      _peer!.onIceCandidate = (candidate) async {
+        if (candidate.candidate == null) return;
+        final collection = widget.isCaller ? 'callerCandidates' : 'calleeCandidates';
+        await _call.collection(collection).add({
+          'candidate': candidate.candidate,
+          'sdpMid': candidate.sdpMid,
+          'sdpMLineIndex': candidate.sdpMLineIndex,
+        });
+      };
+
+      if (widget.isCaller) {
+        final offer = await _peer!.createOffer({
+          'offerToReceiveAudio': true,
+          'offerToReceiveVideo': video,
+        });
+        await _peer!.setLocalDescription(offer);
+        await _call.update({'offer': {'sdp': offer.sdp, 'type': offer.type}});
+        _callSub = _call.snapshots().listen((snapshot) async {
+          final data = snapshot.data();
+          if (data == null) return;
+          if (data['status'] == 'rejected' || data['status'] == 'ended') {
+            if (mounted && !_ending) Navigator.of(context).maybePop();
+            return;
+          }
+          final answer = data['answer'];
+          if (answer != null && _peer?.getRemoteDescription() != null) return;
+          if (answer is Map && _peer != null && await _peer!.getRemoteDescription() == null) {
+            await _peer!.setRemoteDescription(RTCSessionDescription(
+              answer['sdp'] as String, answer['type'] as String));
+            _listenForRemoteCandidates('calleeCandidates');
+            if (mounted) setState(() => _connected = true);
+          }
+        });
+      } else {
+        final snapshot = await _call.get();
+        final offer = snapshot.data()?['offer'];
+        if (offer is! Map) throw Exception('কলের অফার পাওয়া যায়নি।');
+        await _peer!.setRemoteDescription(RTCSessionDescription(
+          offer['sdp'] as String, offer['type'] as String));
+        _listenForRemoteCandidates('callerCandidates');
+        final answer = await _peer!.createAnswer({
+          'offerToReceiveAudio': true,
+          'offerToReceiveVideo': video,
+        });
+        await _peer!.setLocalDescription(answer);
+        await _call.update({
+          'answer': {'sdp': answer.sdp, 'type': answer.type},
+          'status': 'accepted',
+        });
+        _callSub = _call.snapshots().listen((snapshot) {
+          final status = snapshot.data()?['status'];
+          if ((status == 'ended' || status == 'rejected') && mounted && !_ending) {
+            Navigator.of(context).maybePop();
+          }
+        });
+      }
+      if (mounted) setState(() => _initializing = false);
+    } catch (e) {
+      if (mounted) setState(() { _error = 'কল চালু করা যায়নি: $e'; _initializing = false; });
+    }
+  }
+
+  void _listenForRemoteCandidates(String collection) {
+    _candidateSub?.cancel();
+    _candidateSub = _call.collection(collection).snapshots().listen((snapshot) async {
+      for (final doc in snapshot.docs) {
+        if (!_seenCandidates.add(doc.id)) continue;
+        final data = doc.data();
+        try {
+          await _peer?.addCandidate(RTCIceCandidate(
+            data['candidate'] as String?,
+            data['sdpMid'] as String?,
+            data['sdpMLineIndex'] as int?,
+          ));
+        } catch (_) {}
+      }
+    });
+  }
+
+  void _startDuration() {
+    if (_durationTimer != null) return;
+    _durationTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() => _seconds++);
+    });
+  }
+
+  String get _duration {
+    final m = (_seconds ~/ 60).toString().padLeft(2, '0');
+    final s = (_seconds % 60).toString().padLeft(2, '0');
+    return '$m:$s';
+  }
+
+  Future<void> _toggleMic() async {
+    _muted = !_muted;
+    for (final track in _localStream?.getAudioTracks() ?? <MediaStreamTrack>[]) {
+      track.enabled = !_muted;
+    }
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _toggleCamera() async {
+    _cameraOff = !_cameraOff;
+    for (final track in _localStream?.getVideoTracks() ?? <MediaStreamTrack>[]) {
+      track.enabled = !_cameraOff;
+    }
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _switchCamera() async {
+    final tracks = _localStream?.getVideoTracks() ?? <MediaStreamTrack>[];
+    if (tracks.isNotEmpty) await Helper.switchCamera(tracks.first);
+  }
+
+  Future<void> _endCall() async {
+    if (_ending) return;
+    _ending = true;
+    try {
+      await _call.update({'status': 'ended', 'endedAt': FieldValue.serverTimestamp()});
+    } catch (_) {}
+    await _cleanup();
+    if (mounted) Navigator.of(context).maybePop();
+  }
+
+  Future<void> _cleanup() async {
+    _durationTimer?.cancel();
+    await _callSub?.cancel();
+    await _candidateSub?.cancel();
+    for (final track in _localStream?.getTracks() ?? <MediaStreamTrack>[]) {
+      await track.stop();
+    }
+    await _localStream?.dispose();
+    await _peer?.close();
+    await _peer?.dispose();
+    _localRenderer.srcObject = null;
+    _remoteRenderer.srcObject = null;
+    await _localRenderer.dispose();
+    await _remoteRenderer.dispose();
+  }
+
+  @override
+  void dispose() {
+    _durationTimer?.cancel();
+    _callSub?.cancel();
+    _candidateSub?.cancel();
+    _localStream?.dispose();
+    _peer?.close();
+    _localRenderer.dispose();
+    _remoteRenderer.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final video = widget.callType == 'video';
+    return PopScope(
+      canPop: false,
+      child: Scaffold(
+        backgroundColor: const Color(0xFF11152D),
+        body: SafeArea(child: Stack(children: [
+          if (video && _remoteRenderer.srcObject != null)
+            Positioned.fill(child: RTCVideoView(_remoteRenderer,
+              objectFit: RTCVideoViewObjectFit.RTCVideoViewObjectFitCover))
+          else
+            Positioned.fill(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              const CircleAvatar(radius: 58, backgroundColor: Colors.white12,
+                child: Icon(Icons.person, color: Colors.white, size: 68)),
+              const SizedBox(height: 22),
+              Text(widget.peerName, style: const TextStyle(color: Colors.white, fontSize: 27, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 9),
+              Text(_error ?? (_connected ? _duration : (_initializing ? 'কল সংযোগ হচ্ছে...' : 'অপর প্রান্তের অপেক্ষায়...')),
+                style: const TextStyle(color: Colors.white70, fontSize: 16)),
+            ])),
+          if (video && _localRenderer.srcObject != null && !_cameraOff)
+            Positioned(right: 16, top: 16, width: 112, height: 156,
+              child: ClipRRect(borderRadius: BorderRadius.circular(14),
+                child: RTCVideoView(_localRenderer,
+                  mirror: true,
+                  objectFit: RTCVideoViewObjectFit.RTCVideoViewObjectFitCover))),
+          if (video)
+            Positioned(left: 18, top: 22, child: Text(
+              _error ?? (_connected ? _duration : (_initializing ? 'সংযোগ হচ্ছে...' : 'কল চলছে')),
+              style: const TextStyle(color: Colors.white, fontSize: 15))),
+          Positioned(left: 0, right: 0, bottom: 24,
+            child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+              _CallAction(icon: _muted ? Icons.mic_off : Icons.mic,
+                label: _muted ? 'মাইক চালু' : 'মিউট', color: Colors.white24, onTap: _toggleMic),
+              if (video) _CallAction(icon: _cameraOff ? Icons.videocam_off : Icons.videocam,
+                label: 'ক্যামেরা', color: Colors.white24, onTap: _toggleCamera),
+              if (video) _CallAction(icon: Icons.cameraswitch,
+                label: 'ক্যামেরা বদল', color: Colors.white24, onTap: _switchCamera),
+              _CallAction(icon: Icons.call_end, label: 'কল কাটুন',
+                color: orange, onTap: _endCall),
+            ]),
+          ),
+          if (_initializing)
+            const Positioned(top: 18, right: 18,
+              child: SizedBox(width: 22, height: 22,
+                child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))),
+        ])),
+      ),
     );
   }
 }
