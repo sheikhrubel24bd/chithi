@@ -6,7 +6,7 @@
   "plugins": {
     "StatusBar": {
       "overlaysWebView": false,
-      "backgroundColor": "#252B70",
+      "backgroundColor": "#1F2A6B",
       "style": "LIGHT"
     }
   }
