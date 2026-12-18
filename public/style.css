@@ -56,3 +56,13 @@
 #appError{padding:0 16px}#tabHint{margin:26px 20px;color:#78808b}
 @media(min-width:701px){#sidebar{width:420px;max-width:42vw}}
 @media(max-width:700px){.side-head{height:66px}.home-tabs{height:54px}.search-wrap{margin:10px 14px 8px}}
+
+/* Critical mobile width correction: occupy the complete device viewport */
+@media(max-width:700px){
+ html,body,#app{width:100%!important;max-width:100%!important;margin:0!important}
+ #app{display:flex!important;flex-direction:column!important}
+ #sidebar{display:flex!important;flex:1 1 100%!important;width:100%!important;min-width:100%!important;max-width:100%!important}
+ #chat{display:none!important}
+ #app.open #sidebar{display:none!important}
+ #app.open #chat{display:flex!important;width:100%!important;max-width:100%!important}
+}
