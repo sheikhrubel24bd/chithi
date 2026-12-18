@@ -208,36 +208,6 @@ class _HomePageState extends State<HomePage> {
   @override
   void dispose() { _incomingCallsSub?.cancel(); searchController.dispose(); super.dispose(); }
 
-  Future<void> _startCall(String type) async {
-    if (peerId == null) return;
-    try {
-      final ref = FirebaseFirestore.instance.collection('calls').doc();
-      await ref.set({
-        'callerUid': me.uid,
-        'callerName': myName,
-        'calleeUid': peerId,
-        'calleeName': peerName ?? 'ব্যবহারকারী',
-        'callType': type,
-        'status': 'ringing',
-        'createdAt': FieldValue.serverTimestamp(),
-      });
-      if (!mounted) return;
-      await Navigator.of(context).push(MaterialPageRoute<void>(
-        builder: (_) => CallPage(
-          callId: ref.id,
-          peerUid: peerId!,
-          peerName: peerName ?? 'ব্যবহারকারী',
-          callType: type,
-          isCaller: true,
-        ),
-      ));
-    } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('কল শুরু করা যায়নি: $e')),
-      );
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final wide = MediaQuery.sizeOf(context).width >= 760;
@@ -621,6 +591,37 @@ class _ChatViewState extends State<ChatView> {
   final picker = ImagePicker();
   @override
   void dispose() { input.dispose(); super.dispose(); }
+
+  Future<void> _startCall(String type) async {
+    try {
+      final me = FirebaseAuth.instance.currentUser!;
+      final ref = FirebaseFirestore.instance.collection('calls').doc();
+      await ref.set({
+        'callerUid': me.uid,
+        'callerName': widget.myName,
+        'calleeUid': widget.peerId,
+        'calleeName': widget.peerName,
+        'callType': type,
+        'status': 'ringing',
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+      if (!mounted) return;
+      await Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => CallPage(
+          callId: ref.id,
+          peerUid: widget.peerId,
+          peerName: widget.peerName,
+          callType: type,
+          isCaller: true,
+        ),
+      ));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('কল শুরু করা যায়নি: $e')),
+      );
+    }
+  }
+
   Future<void> send() async {
     final text = input.text.trim(); if (text.isEmpty || sending) return;
     setState(() => sending = true);
@@ -877,7 +878,7 @@ class _CallPageState extends State<CallPage> {
   StreamSubscription<DocumentSnapshot<Map<String,dynamic>>>? _callSub;
   StreamSubscription<QuerySnapshot<Map<String,dynamic>>>? _candidateSub;
   Timer? _durationTimer;
-  bool _muted = false, _cameraOff = false, _speaker = true;
+  bool _muted = false, _cameraOff = false;
   bool _connected = false, _initializing = true, _ending = false, _allowPop = false;
   String? _error;
   int _seconds = 0;
