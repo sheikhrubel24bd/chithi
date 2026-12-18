@@ -822,8 +822,20 @@ class IncomingCallPage extends StatelessWidget {
     body: SafeArea(child: Center(child: Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        const CircleAvatar(radius: 54, backgroundColor: Colors.white24,
-          child: Icon(Icons.person, size: 62, color: Colors.white)),
+        StreamBuilder<DocumentSnapshot<Map<String,dynamic>>>(
+          stream: FirebaseFirestore.instance.collection('users').doc(callerUid).snapshots(),
+          builder: (context, snapshot) {
+            final photo = snapshot.data?.data()?['photoUrl']?.toString();
+            return CircleAvatar(
+              radius: 58,
+              backgroundColor: Colors.white24,
+              backgroundImage: photo != null && photo.isNotEmpty ? NetworkImage(photo) : null,
+              child: photo == null || photo.isEmpty
+                  ? const Icon(Icons.person, size: 62, color: Colors.white)
+                  : null,
+            );
+          },
+        ),
         const SizedBox(height: 22),
         Text(callerName, style: const TextStyle(color: Colors.white, fontSize: 27, fontWeight: FontWeight.bold)),
         const SizedBox(height: 8),
@@ -878,7 +890,7 @@ class _CallPageState extends State<CallPage> {
   StreamSubscription<DocumentSnapshot<Map<String,dynamic>>>? _callSub;
   StreamSubscription<QuerySnapshot<Map<String,dynamic>>>? _candidateSub;
   Timer? _durationTimer;
-  bool _muted = false, _cameraOff = false;
+  bool _muted = false, _cameraOff = false, _speakerOn = true;
   bool _connected = false, _initializing = true, _ending = false, _allowPop = false;
   String? _error;
   int _seconds = 0;
@@ -1026,6 +1038,12 @@ class _CallPageState extends State<CallPage> {
     return '$m:$s';
   }
 
+  Future<void> _toggleSpeaker() async {
+    _speakerOn = !_speakerOn;
+    await Helper.setSpeakerphoneOn(_speakerOn);
+    if (mounted) setState(() {});
+  }
+
   Future<void> _toggleMic() async {
     _muted = !_muted;
     for (final track in _localStream?.getAudioTracks() ?? <MediaStreamTrack>[]) {
@@ -1106,8 +1124,20 @@ class _CallPageState extends State<CallPage> {
               objectFit: RTCVideoViewObjectFit.RTCVideoViewObjectFitCover))
           else
             Positioned.fill(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              const CircleAvatar(radius: 58, backgroundColor: Colors.white12,
-                child: Icon(Icons.person, color: Colors.white, size: 68)),
+              StreamBuilder<DocumentSnapshot<Map<String,dynamic>>>(
+                stream: FirebaseFirestore.instance.collection('users').doc(widget.peerUid).snapshots(),
+                builder: (context, snapshot) {
+                  final photo = snapshot.data?.data()?['photoUrl']?.toString();
+                  return CircleAvatar(
+                    radius: 62,
+                    backgroundColor: Colors.white12,
+                    backgroundImage: photo != null && photo.isNotEmpty ? NetworkImage(photo) : null,
+                    child: photo == null || photo.isEmpty
+                        ? const Icon(Icons.person, color: Colors.white, size: 68)
+                        : null,
+                  );
+                },
+              ),
               const SizedBox(height: 22),
               Text(widget.peerName, style: const TextStyle(color: Colors.white, fontSize: 27, fontWeight: FontWeight.bold)),
               const SizedBox(height: 9),
@@ -1128,6 +1158,9 @@ class _CallPageState extends State<CallPage> {
             child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
               _CallAction(icon: _muted ? Icons.mic_off : Icons.mic,
                 label: _muted ? 'মাইক চালু' : 'মিউট', color: Colors.white24, onTap: _toggleMic),
+              if (!video) _CallAction(icon: _speakerOn ? Icons.volume_up : Icons.hearing,
+                label: _speakerOn ? 'স্পিকার' : 'ইয়ারপিস', color: _speakerOn ? navy : Colors.white24,
+                onTap: _toggleSpeaker),
               if (video) _CallAction(icon: _cameraOff ? Icons.videocam_off : Icons.videocam,
                 label: 'ক্যামেরা', color: Colors.white24, onTap: _toggleCamera),
               if (video) _CallAction(icon: Icons.cameraswitch,
