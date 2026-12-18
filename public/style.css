@@ -137,7 +137,7 @@ body{font-family:'Hind Siliguri',system-ui,sans-serif;color:var(--ink);backgroun
 
 /* Final authoritative mobile layout */
 #sidebar{display:flex;flex-direction:column;min-height:0;height:100%;overflow:hidden}
-.side-head{order:0;flex:0 0 104px;height:104px;min-height:104px;box-sizing:border-box;padding:env(safe-area-inset-top) 18px 12px;display:flex;align-items:flex-end}
+.side-head{order:0;flex:0 0 76px;height:76px;min-height:76px;box-sizing:border-box;padding:0 18px 8px;display:flex;align-items:center}
 .side-head .brand,.side-head .head-actions{transform:none}
 .search-wrap{order:1;flex:0 0 auto}
 #appError{order:2;flex:0 0 auto}
@@ -149,7 +149,7 @@ body{font-family:'Hind Siliguri',system-ui,sans-serif;color:var(--ink);backgroun
 @media(max-width:760px){
  #app{height:var(--chithi-vh,100dvh);min-height:0;overflow:hidden}
  #sidebar{height:var(--chithi-vh,100dvh);min-height:0}
- .side-head{flex-basis:calc(104px + env(safe-area-inset-top));height:calc(104px + env(safe-area-inset-top));min-height:calc(104px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 18px 12px}
+ .side-head{flex-basis:76px;height:76px;min-height:76px;padding:0 18px 8px;align-items:center}
  #chat{position:fixed;inset:0;width:100%;height:var(--chithi-vh,100dvh);min-height:0;box-sizing:border-box;padding:0;display:flex;flex-direction:column;overflow:hidden;background:#fff;z-index:30;translate:100% 0}
  #app.open #chat{translate:0 0}
  #chat .top{position:relative;inset:auto;flex:0 0 66px;height:66px;min-height:66px;box-sizing:border-box;padding:8px 14px;background:var(--navy);color:#fff;z-index:2}
