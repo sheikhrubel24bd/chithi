@@ -1,0 +1,40 @@
+:root{--ink:#262B6B;--stamp:#E0482F;--saffron:#F4A62A;--paper:#EEF1F7;--line:#D9DEEB;--text:#1B1E3D}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{font:16px/1.5 "Hind Siliguri",sans-serif;color:var(--text);background:var(--paper)}
+[hidden]{display:none!important}
+button,input{font:inherit}button{cursor:pointer}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--saffron);outline-offset:2px}
+#auth{min-height:100%;display:grid;place-items:center;padding:20px}
+#form{width:100%;max-width:360px;display:grid;gap:12px;text-align:center}
+#form img{justify-self:center}
+h1{margin:0;font:700 42px "Noto Serif Bengali",serif;color:var(--ink)}
+#form p{margin:0 0 8px;color:#5b6086}
+input{padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:#fff;width:100%}
+input:focus{border-color:var(--ink)}
+#go,#send button{background:var(--ink);color:#fff;border:0;border-radius:12px;padding:12px 18px;font-weight:600}
+#go:hover,#send button:hover{background:#1b1f55}
+#sw{color:var(--ink);font-weight:500}#err{color:var(--stamp);min-height:1.5em;font-size:14px}
+#app{display:flex;height:100%}
+aside{width:340px;background:#fff;border-right:1px solid var(--line);display:flex;flex-direction:column}
+aside header{display:flex;justify-content:space-between;align-items:center;padding:14px 16px}
+aside input{margin:0 16px 8px;width:auto}
+.ghost{background:none;border:0;color:var(--ink);font-weight:500;padding:6px 8px;border-radius:8px}
+.ghost:hover{background:var(--paper)}
+#list{list-style:none;margin:0;padding:0;overflow:auto;flex:1}
+#list li{display:flex;gap:12px;padding:12px 16px;cursor:pointer;border-bottom:1px solid var(--paper)}
+#list li:hover,#list li.on{background:var(--paper)}
+.av{flex:none;width:44px;height:44px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:600;text-transform:uppercase}
+.meta{min-width:0;flex:1}.meta b{display:block}
+.meta span{display:block;color:#6a6f94;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hint{padding:20px 16px;color:#6a6f94;font-size:14px}
+#chat{flex:1;display:flex;flex-direction:column;min-width:0}
+#empty{margin:auto;text-align:center;color:#5b6086;padding:20px}
+.top{display:flex;align-items:center;gap:8px;padding:12px 16px;background:#fff;border-bottom:0;position:relative}
+.top::after{content:"";position:absolute;left:0;right:0;bottom:0;height:5px;background:repeating-linear-gradient(-45deg,var(--stamp) 0 12px,#fff 12px 22px,var(--ink) 22px 34px,#fff 34px 44px)}
+#back{display:none;font-size:24px}
+#msgs{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:6px}
+.b{max-width:min(75%,520px);padding:8px 12px;border-radius:16px;background:#fff;align-self:flex-start;border-bottom-left-radius:4px;overflow-wrap:anywhere;white-space:pre-wrap}
+.b.mine{background:var(--ink);color:#fff;align-self:flex-end;border-radius:16px 16px 4px 16px}
+.b time{display:block;font-size:11px;opacity:.6;text-align:right}
+#send{display:flex;gap:8px;padding:12px;background:#fff;border-top:1px solid var(--line)}
+@media(max-width:720px){aside{width:100%}#chat{display:none}#app.open aside{display:none}#app.open #chat{display:flex}#back{display:block}}
