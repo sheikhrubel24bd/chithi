@@ -878,7 +878,7 @@ class _CallPageState extends State<CallPage> {
   StreamSubscription<QuerySnapshot<Map<String,dynamic>>>? _candidateSub;
   Timer? _durationTimer;
   bool _muted = false, _cameraOff = false, _speaker = true;
-  bool _connected = false, _initializing = true, _ending = false;
+  bool _connected = false, _initializing = true, _ending = false, _allowPop = false;
   String? _error;
   int _seconds = 0;
   final Set<String> _seenCandidates = {};
@@ -955,11 +955,10 @@ class _CallPageState extends State<CallPage> {
           final data = snapshot.data();
           if (data == null) return;
           if (data['status'] == 'rejected' || data['status'] == 'ended') {
-            if (mounted && !_ending) Navigator.of(context).maybePop();
+            if (mounted && !_ending) _popCallScreen();
             return;
           }
           final answer = data['answer'];
-          if (answer != null && _peer?.getRemoteDescription() != null) return;
           if (answer is Map && _peer != null && await _peer!.getRemoteDescription() == null) {
             await _peer!.setRemoteDescription(RTCSessionDescription(
               answer['sdp'] as String, answer['type'] as String));
@@ -986,7 +985,7 @@ class _CallPageState extends State<CallPage> {
         _callSub = _call.snapshots().listen((snapshot) {
           final status = snapshot.data()?['status'];
           if ((status == 'ended' || status == 'rejected') && mounted && !_ending) {
-            Navigator.of(context).maybePop();
+            _popCallScreen();
           }
         });
       }
@@ -1047,6 +1046,14 @@ class _CallPageState extends State<CallPage> {
     if (tracks.isNotEmpty) await Helper.switchCamera(tracks.first);
   }
 
+  void _popCallScreen() {
+    if (!mounted) return;
+    setState(() => _allowPop = true);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) Navigator.of(context).pop();
+    });
+  }
+
   Future<void> _endCall() async {
     if (_ending) return;
     _ending = true;
@@ -1054,7 +1061,7 @@ class _CallPageState extends State<CallPage> {
       await _call.update({'status': 'ended', 'endedAt': FieldValue.serverTimestamp()});
     } catch (_) {}
     await _cleanup();
-    if (mounted) Navigator.of(context).maybePop();
+    if (mounted) _popCallScreen();
   }
 
   Future<void> _cleanup() async {
@@ -1090,6 +1097,7 @@ class _CallPageState extends State<CallPage> {
     final video = widget.callType == 'video';
     return PopScope(
       canPop: false,
+      canPop: _allowPop,
       child: Scaffold(
         backgroundColor: const Color(0xFF11152D),
         body: SafeArea(child: Stack(children: [
