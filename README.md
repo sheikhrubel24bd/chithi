@@ -1,22 +1,32 @@
-# চিঠি
-Firebase Authentication ও Cloud Firestore-ভিত্তিক রিয়েলটাইম ব্যক্তিগত চ্যাট।
+# চিঠি — Flutter
 
-## Firebase সেটআপ
-1. Firebase Console-এ Project তৈরি করুন।
-2. Authentication → Sign-in method → Email/Password চালু করুন।
-3. Firestore Database তৈরি করুন।
-4. Project settings → Your apps → Web app থেকে config কপি করে `public/firebase.js`-এ বসান।
-5. Firestore Rules-এ `firestore.rules` প্রকাশ করুন।
-6. Firebase Hosting-এ `public` ফোল্ডার deploy করুন।
+চিঠি একটি Flutter অ্যাপ; একই Dart codebase থেকে Android APK এবং Web build তৈরি হয়। Firebase Authentication ও Cloud Firestore ব্যবহার করে।
 
-## Hosting
+## বর্তমান ফিচার
+- Email/password registration ও login
+- Firestore users collection থেকে contact search/list
+- ব্যক্তিগত realtime chat
+- Existing chat/message schema compatibility
+- Responsive Android ও Web layout
+- Navy header এবং Android status bar-এ white icons
+
+## Firebase
+Firebase project: chithi-70d0d
+Firebase config রাখা আছে `lib/main.dart`-এ।
+Authentication → Email/Password চালু থাকতে হবে।
+Firestore rules: `firestore.rules` (আগের rules অক্ষত রাখা হয়েছে)।
+
+## Local build
 ```bash
-npm install -g firebase-tools
-firebase login
-firebase init hosting
-# public directory: public
-firebase deploy
+flutter pub get
+flutter run -d chrome
+flutter build web --release
+flutter build apk --release
 ```
-Spark free plan-এ সীমার মধ্যে ব্যবহার করুন। Blaze upgrade বা billing prompt এলে এখনই upgrade করবেন না।
 
-ইউজারনেম Authentication-এর অভ্যন্তরীণ email alias হিসেবে ব্যবহৃত হয়; ব্যবহারকারীকে ইমেইল দিতে হয় না। `server.js` আর চ্যাটে ব্যবহৃত হয় না।
+## GitHub Actions
+Push করলে Android APK এবং Flutter Web build তৈরি হবে। Actions-এর Artifacts থেকে APK ও Web build পাওয়া যাবে।
+Firebase Hosting-এ Web deploy করতে `build/web` deploy করুন:
+```bash
+firebase deploy --only hosting
+```
