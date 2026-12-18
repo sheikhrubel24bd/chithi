@@ -41,17 +41,23 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          import re
           p = Path('android/app/src/main/res/values/styles.xml')
-          s = p.read_text()
-          pattern = r'(<style name="AppTheme(?:\\.NoActionBar)?"[^>]*>)(.*?)(</style>)'
-          def patch(m):
-              body = re.sub(r'\\s*<item name="android:windowLightStatusBar">.*?</item>', '', m.group(2))
-              return m.group(1) + body + '\\n        <item name="android:windowLightStatusBar">false</item>' + m.group(3)
-          s, n = re.subn(pattern, patch, s, flags=re.S)
-          if not n:
-              raise SystemExit('Could not find AppTheme styles to set white status bar icons')
-          p.write_text(s)
+          lines = p.read_text().splitlines()
+          out = []
+          in_app_theme = False
+          for line in lines:
+              if line.lstrip().startswith('<style name="AppTheme'):
+                  in_app_theme = True
+                  out.append(line)
+                  continue
+              if in_app_theme and line.strip() == '</style>':
+                  out.append('        <item name="android:windowLightStatusBar">false</item>')
+                  in_app_theme = False
+              if 'android:windowLightStatusBar' not in line:
+                  out.append(line)
+          if not any('<item name="android:windowLightStatusBar">false</item>' in x for x in out):
+              raise SystemExit('AppTheme style not found')
+          p.write_text('\\n'.join(out) + '\\n')
           PY
 
       - name: Build debug APK
