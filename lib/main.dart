@@ -312,7 +312,27 @@ class _ChatViewState extends State<ChatView> {
   Widget build(BuildContext context) {
     final uid = FirebaseAuth.instance.currentUser!.uid;
     return Scaffold(
-      appBar: AppBar(leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: widget.onBack), title: Text(widget.peerName)),
+      appBar: AppBar(
+        leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: widget.onBack),
+        title: Text(widget.peerName),
+        actions: [
+          IconButton(
+            tooltip: 'অডিও কল (শিগগিরই আসছে)',
+            onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('অডিও কল সুবিধা শিগগিরই আসছে।')),
+            ),
+            icon: const Icon(Icons.call_outlined),
+          ),
+          IconButton(
+            tooltip: 'ভিডিও কল (শিগগিরই আসছে)',
+            onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('ভিডিও কল সুবিধা শিগগিরই আসছে।')),
+            ),
+            icon: const Icon(Icons.videocam_outlined),
+          ),
+          const SizedBox(width: 6),
+        ],
+      ),
       body: Column(children: [
         Expanded(child: StreamBuilder<QuerySnapshot<Map<String,dynamic>>>(
           stream: FirebaseFirestore.instance.collection('chats').doc(widget.chatId).collection('messages').orderBy('createdAt').limit(500).snapshots(),
