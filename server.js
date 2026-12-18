@@ -1,9 +1,34 @@
 const express = require('express'), http = require('http'), crypto = require('crypto');
 const fs = require('fs'), path = require('path'), { WebSocketServer } = require('ws');
-const FILE = path.join(__dirname, 'data', 'db.json');
+const DATA_DIR = path.join(__dirname, 'data');
+const FILE = path.join(DATA_DIR, 'db.json');
+const TEMP_FILE = FILE + '.tmp';
+
+// Ensure the storage directory exists on fresh deployments.
+fs.mkdirSync(DATA_DIR, { recursive: true });
+
 let db = { users: {}, tokens: {}, messages: [] };
-try { db = JSON.parse(fs.readFileSync(FILE)); } catch {}
-let timer; const save = () => { clearTimeout(timer); timer = setTimeout(() => fs.writeFileSync(FILE, JSON.stringify(db)), 200); };
+if (fs.existsSync(FILE)) {
+  // Do not silently reset user data if the database file is damaged.
+  db = JSON.parse(fs.readFileSync(FILE, 'utf8'));
+  if (!db || typeof db !== 'object' || !db.users || !db.tokens || !Array.isArray(db.messages)) {
+    throw new Error('data/db.json-এর গঠন সঠিক নয়; ব্যাকআপ যাচাই করুন।');
+  }
+}
+
+let timer;
+const save = () => {
+  clearTimeout(timer);
+  timer = setTimeout(() => {
+    try {
+      // Write to a temporary file first, then atomically replace the database.
+      fs.writeFileSync(TEMP_FILE, JSON.stringify(db), 'utf8');
+      fs.renameSync(TEMP_FILE, FILE);
+    } catch (error) {
+      console.error('ডেটা সংরক্ষণ করা যায়নি:', error);
+    }
+  }, 200);
+};
 const hash = (p, s) => crypto.scryptSync(p, s, 32).toString('hex');
 const app = express(); app.use(express.json()); app.use(express.static(path.join(__dirname, 'public')));
 const auth = (req, res, next) => {
