@@ -1,71 +1,16 @@
-const $ = s => document.querySelector(s);
-let me = localStorage.u, tk = localStorage.t, peer = null, ws, mode = 'login', timer;
-const api = async (p, body) => {
-  const r = await fetch('/api/' + p, { method: body ? 'POST' : 'GET', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tk }, body: body && JSON.stringify(body) });
-  const d = await r.json().catch(() => ({}));
-  if (!r.ok) { if (r.status === 401 && tk) logout(); throw new Error(d.error || 'কিছু একটা ভুল হয়েছে'); }
-  return d;
-};
-const logout = () => { localStorage.clear(); location.reload(); };
-const time = t => new Date(t).toLocaleTimeString('bn-BD', { hour: 'numeric', minute: '2-digit' });
-const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
-
-$('#sw').onclick = e => {
-  e.preventDefault(); mode = mode === 'login' ? 'register' : 'login';
-  $('#go').textContent = mode === 'login' ? 'লগইন করুন' : 'অ্যাকাউন্ট খুলুন';
-  $('#sw').textContent = mode === 'login' ? 'নতুন অ্যাকাউন্ট খুলুন' : 'আগে থেকেই অ্যাকাউন্ট আছে? লগইন করুন';
-  $('#err').textContent = '';
-};
-$('#form').onsubmit = async e => {
-  e.preventDefault();
-  try {
-    const d = await api(mode, { username: $('#u').value.trim().toLowerCase(), password: $('#p').value });
-    localStorage.u = me = d.username; localStorage.t = tk = d.token; boot();
-  } catch (x) { $('#err').textContent = x.message; }
-};
-$('#out').onclick = logout;
-$('#back').onclick = () => { $('#app').classList.remove('open'); peer = null; };
-
-function row(name, sub) {
-  const li = el('li'); if (name === peer) li.className = 'on';
-  const m = el('div', 'meta'); m.append(el('b', '', name)); if (sub) m.append(el('span', '', sub));
-  li.append(el('div', 'av', name[0]), m); li.onclick = () => open(name); return li;
-}
-async function chats() {
-  if ($('#q').value.trim()) return;
-  const c = await api('chats'), l = $('#list'); l.replaceChildren();
-  if (!c.length) l.append(el('div', 'hint', 'এখনো কোনো চিঠি নেই। উপরে ইউজারনেম লিখে কাউকে খুঁজুন।'));
-  c.forEach(x => l.append(row(x.peer, x.last)));
-}
-$('#q').oninput = () => {
-  clearTimeout(timer); const q = $('#q').value.trim().toLowerCase();
-  if (!q) return chats();
-  timer = setTimeout(async () => {
-    const r = await api('users?q=' + encodeURIComponent(q)), l = $('#list'); l.replaceChildren();
-    if (!r.length) l.append(el('div', 'hint', 'এই নামে কাউকে পাওয়া যায়নি।'));
-    r.forEach(u => l.append(row(u)));
-  }, 250);
-};
-function bubble(m) {
-  const b = el('div', 'b' + (m.from === me ? ' mine' : ''), m.text); b.append(el('time', '', time(m.at)));
-  $('#msgs').append(b); $('#msgs').scrollTop = 1e9;
-}
-async function open(name) {
-  peer = name; $('#who').textContent = name; $('#app').classList.add('open');
-  $('#empty').hidden = true; $('.top').hidden = false; $('#send').hidden = false;
-  $('#msgs').replaceChildren(); (await api('messages/' + name)).forEach(bubble); $('#t').focus();
-  $('#q').value = ''; chats();
-}
-$('#send').onsubmit = e => {
-  e.preventDefault(); const text = $('#t').value.trim();
-  if (text && peer && ws.readyState === 1) { ws.send(JSON.stringify({ to: peer, text })); $('#t').value = ''; }
-};
-function connect() {
-  ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/?token=' + tk);
-  ws.onmessage = e => { const m = JSON.parse(e.data); if (m.from === peer || m.to === peer) bubble(m); chats(); };
-  ws.onclose = () => tk && setTimeout(connect, 2000);
-}
-function boot() {
-  $('#auth').hidden = true; $('#app').hidden = false; $('#me').textContent = me; connect(); chats();
-}
-if (tk && me) boot();
+import{auth,db}from'./firebase.js';import{createUserWithEmailAndPassword,signInWithEmailAndPassword,onAuthStateChanged,signOut}from'https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js';import{collection,doc,getDoc,setDoc,query,where,orderBy,limit,getDocs,addDoc,onSnapshot,serverTimestamp}from'https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js';
+const $=s=>document.querySelector(s);let user=null,myName='',peer=null,stopMessages=null,stopChats=null,searchTimer,mode='login';
+const clean=s=>s.trim().toLowerCase(),valid=s=>/^[a-z0-9_]{3,20}$/.test(s),cid=(a,b)=>[a,b].sort().join('__');
+function error(e){const m={'auth/email-already-in-use':'এই ইউজারনেম আগে থেকেই আছে।','auth/invalid-credential':'ইউজারনেম বা পাসওয়ার্ড মেলেনি।','auth/weak-password':'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের দিন।','auth/too-many-requests':'অনেকবার চেষ্টা হয়েছে। পরে চেষ্টা করুন।','permission-denied':'Firebase Security Rules পরীক্ষা করুন।','unavailable':'ইন্টারনেট সংযোগ পরীক্ষা করুন।'};$('#err').textContent=m[e.code]||e.message||'কিছু একটা ভুল হয়েছে।';}
+const el=(t,c,x)=>{let n=document.createElement(t);if(c)n.className=c;if(x!=null)n.textContent=x;return n;};
+const clock=t=>(t?.toDate?t.toDate():new Date()).toLocaleTimeString('bn-BD',{hour:'numeric',minute:'2-digit'});
+$('#sw').onclick=e=>{e.preventDefault();mode=mode==='login'?'register':'login';$('#go').textContent=mode==='login'?'লগইন করুন':'অ্যাকাউন্ট খুলুন';$('#sw').textContent=mode==='login'?'নতুন অ্যাকাউন্ট খুলুন':'আগে থেকেই অ্যাকাউন্ট আছে? লগইন করুন';$('#err').textContent='';};
+$('#form').onsubmit=async e=>{e.preventDefault();$('#go').disabled=true;$('#err').textContent='';let name=clean($('#u').value),pass=$('#p').value;try{if(!valid(name))throw Error('ইউজারনেম ৩–২০ অক্ষরের; শুধু a-z, 0-9 ও _ ব্যবহার করুন।');let email=name+'@chithi-user.app';if(mode==='register'){let ref=doc(db,'usernames',name);if((await getDoc(ref)).exists())throw Error('এই ইউজারনেম আগে থেকেই আছে।');let c=await createUserWithEmailAndPassword(auth,email,pass);await setDoc(ref,{uid:c.user.uid,username:name,createdAt:serverTimestamp()});await setDoc(doc(db,'users',c.user.uid),{username:name,createdAt:serverTimestamp()});}else await signInWithEmailAndPassword(auth,email,pass);}catch(x){error(x);}finally{$('#go').disabled=false;}};
+$('#out').onclick=()=>signOut(auth);$('#back').onclick=()=>{$('#app').classList.remove('open');peer=null;stopMessages?.();};
+function row(name,sub=''){let li=el('li',name===peer?'on':''),meta=el('div','meta');meta.append(el('b','',name));if(sub)meta.append(el('span','',sub));li.append(el('div','av',name[0]),meta);li.onclick=()=>openChat(name);return li;}
+function watchChats(){stopChats?.();stopChats=onSnapshot(query(collection(db,'chats'),where('members','array-contains',user.uid)),s=>{if($('#q').value.trim())return;let l=$('#list');l.replaceChildren();let rows=s.docs.map(d=>d.data()).sort((a,b)=>(b.updatedAt?.toMillis?.()||0)-(a.updatedAt?.toMillis?.()||0));if(!rows.length)l.append(el('div','hint','এখনো কোনো চিঠি নেই। উপরে ইউজারনেম লিখে কাউকে খুঁজুন।'));rows.forEach(c=>{let other=c.members.find(x=>x!==user.uid);l.append(row(c.usernames?.[other]||'ব্যবহারকারী',c.lastMessage||''));});},error);}
+$('#q').oninput=()=>{clearTimeout(searchTimer);let term=clean($('#q').value);if(!term){watchChats();return;}searchTimer=setTimeout(async()=>{try{let s=await getDocs(query(collection(db,'usernames'),where('username','>=',term),where('username','<=',term+'\\uf8ff'),limit(20))),l=$('#list');l.replaceChildren();let hits=s.docs.filter(d=>d.id!==myName);if(!hits.length)l.append(el('div','hint','এই নামে কাউকে পাওয়া যায়নি।'));hits.forEach(d=>l.append(row(d.id)));}catch(e){error(e);}},250);};
+function bubble(m){let b=el('div','b'+(m.senderUid===user.uid?' mine':''),m.text);b.append(el('time','',clock(m.createdAt)));$('#msgs').append(b);$('#msgs').scrollTop=1e9;}
+async function openChat(name){try{let u=await getDoc(doc(db,'usernames',name));if(!u.exists())throw Error('ব্যবহারকারী পাওয়া যায়নি।');let other=u.data(),id=cid(user.uid,other.uid),ref=doc(db,'chats',id);if(!(await getDoc(ref)).exists())await setDoc(ref,{members:[user.uid,other.uid],usernames:{[user.uid]:myName,[other.uid]:name},lastMessage:'',updatedAt:serverTimestamp()});peer=name;$('#who').textContent=name;$('#app').classList.add('open');$('#empty').hidden=true;$('.top').hidden=false;$('#send').hidden=false;$('#msgs').replaceChildren();stopMessages?.();stopMessages=onSnapshot(query(collection(db,'chats',id,'messages'),orderBy('createdAt'),limit(500)),s=>{let box=$('#msgs');box.replaceChildren();s.docs.forEach(d=>bubble(d.data()));},error);$('#q').value='';$('#t').focus();watchChats();}catch(e){error(e);}}
+$('#send').onsubmit=async e=>{e.preventDefault();let text=$('#t').value.trim();if(!text||!peer)return;let b=$('#send button');b.disabled=true;try{let u=await getDoc(doc(db,'usernames',peer));if(!u.exists())throw Error('ব্যবহারকারী পাওয়া যায়নি।');let id=cid(user.uid,u.data().uid);await addDoc(collection(db,'chats',id,'messages'),{senderUid:user.uid,senderName:myName,text,createdAt:serverTimestamp()});await setDoc(doc(db,'chats',id),{lastMessage:text,updatedAt:serverTimestamp()},{merge:true});$('#t').value='';}catch(e){error(e);}finally{b.disabled=false;}};
+onAuthStateChanged(auth,async u=>{user=u;if(!u){$('#auth').hidden=false;$('#app').hidden=true;return;}try{let p=await getDoc(doc(db,'users',u.uid));if(!p.exists()){await signOut(auth);return;}myName=p.data().username;$('#auth').hidden=true;$('#app').hidden=false;$('#me').textContent=myName;watchChats();}catch(e){error(e);}});
