@@ -239,8 +239,29 @@ class _HomePageState extends State<HomePage> {
         final data = d.data(); final members = List<String>.from(data['members'] ?? []);
         final other = members.firstWhere((x) => x != me.uid, orElse: () => '');
         final n = (data['names']?[other] ?? 'ব্যবহারকারী').toString();
-        return ListTile(leading: CircleAvatar(backgroundColor: navy, child: Text(n.isEmpty ? '?' : n[0], style: const TextStyle(color: Colors.white))), title: Text(n), subtitle: Text((data['lastMessage'] ?? '').toString(), maxLines: 1, overflow: TextOverflow.ellipsis), onTap: () => _open(other,n));
+        return ListTile(leading: _personAvatar(other, n), title: Text(n), subtitle: Text((data['lastMessage'] ?? '').toString(), maxLines: 1, overflow: TextOverflow.ellipsis), onTap: () => _open(other,n));
       }).toList());
+    },
+  );
+
+  Widget _personAvatar(String uid, String name) => StreamBuilder<DocumentSnapshot<Map<String,dynamic>>>(
+    stream: FirebaseFirestore.instance.collection('users').doc(uid).snapshots(),
+    builder: (context, snap) {
+      final url = snap.data?.data()?['photoUrl']?.toString();
+      if (url != null && url.isNotEmpty) {
+        return CircleAvatar(
+          radius: 24,
+          backgroundColor: const Color(0xFFE8EAF6),
+          backgroundImage: NetworkImage(url),
+          onBackgroundImageError: (_, __) {},
+        );
+      }
+      final initial = name.isEmpty ? '?' : name.characters.first;
+      return CircleAvatar(
+        radius: 24,
+        backgroundColor: navy,
+        child: Text(initial, style: const TextStyle(color: Colors.white)),
+      );
     },
   );
 
@@ -252,7 +273,7 @@ class _HomePageState extends State<HomePage> {
       if (docs.isEmpty) return const Center(child: Text('কোনো পরিচিতি পাওয়া যায়নি।'));
       return ListView(children: docs.map((d) {
         final n = (d.data()['name'] ?? 'ব্যবহারকারী').toString();
-        return ListTile(leading: CircleAvatar(backgroundColor: navy, child: Text(n.isEmpty ? '?' : n[0], style: const TextStyle(color: Colors.white))), title: Text(n), subtitle: const Text('চিঠি পাঠান'), onTap: () => _open(d.id,n));
+        return ListTile(leading: _personAvatar(d.id, n), title: Text(n), subtitle: const Text('চিঠি পাঠান'), onTap: () => _open(d.id,n));
       }).toList());
     },
   );
