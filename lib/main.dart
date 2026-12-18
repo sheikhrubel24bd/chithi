@@ -278,71 +278,129 @@ class _HomePageState extends State<HomePage> {
   );
 
   void _showProfileMenu() {
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: Colors.white,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => ChithiProfilePage(
+        user: me,
+        displayName: myName,
+        onLogout: () async => FirebaseAuth.instance.signOut(),
       ),
-      builder: (sheetContext) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(22, 14, 22, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 42, height: 4,
-                decoration: BoxDecoration(color: const Color(0xFFD9DCEB), borderRadius: BorderRadius.circular(8)),
-              ),
-              const SizedBox(height: 24),
-              CircleAvatar(
-                radius: 38,
-                backgroundColor: const Color(0xFFEEF1FA),
-                child: Text(
-                  myName.isEmpty ? '?' : myName.characters.first,
-                  style: const TextStyle(color: navy, fontSize: 30, fontWeight: FontWeight.w600),
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(myName, style: const TextStyle(color: navy, fontSize: 22, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 4),
-              Text(me.email ?? '', style: const TextStyle(color: Colors.black54, fontSize: 14)),
-              const SizedBox(height: 22),
-              const Divider(height: 1),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.person_outline, color: navy),
-                title: const Text('প্রোফাইল তথ্য'),
-                subtitle: const Text('আপনার অ্যাকাউন্টের নাম ও ইমেইল'),
-                onTap: () => Navigator.pop(sheetContext),
-              ),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.info_outline, color: navy),
-                title: const Text('চিঠি সম্পর্কে'),
-                onTap: () {
-                  Navigator.pop(sheetContext);
-                  _message('চিঠি — আপনজনের সাথে সহজ ও নিরাপদ যোগাযোগ।');
-                },
-              ),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.logout, color: orange),
-                title: const Text('লগআউট', style: TextStyle(color: orange, fontWeight: FontWeight.w600)),
-                onTap: () async {
-                  Navigator.pop(sheetContext);
-                  await FirebaseAuth.instance.signOut();
-                },
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+    ));
   }
 
   void _message(String text) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+}
+
+class ChithiProfilePage extends StatelessWidget {
+  final User user;
+  final String displayName;
+  final Future<void> Function() onLogout;
+  const ChithiProfilePage({
+    super.key,
+    required this.user,
+    required this.displayName,
+    required this.onLogout,
+  });
+
+  void _comingSoon(BuildContext context, String title) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('$title সুবিধা শিগগিরই আসছে।')),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final name = displayName.isEmpty ? 'ব্যবহারকারী' : displayName;
+    final email = user.email ?? '';
+    return Scaffold(
+      backgroundColor: const Color(0xFFF7F7FC),
+      body: Column(
+        children: [
+          Container(
+            width: double.infinity,
+            color: navy,
+            padding: const EdgeInsets.fromLTRB(22, 26, 22, 28),
+            child: SafeArea(
+              bottom: false,
+              child: Row(
+                children: [
+                  CircleAvatar(
+                    radius: 34,
+                    backgroundColor: const Color(0xFF9BA7D5),
+                    child: Text(name.characters.first,
+                      style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.bold)),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(name.toUpperCase(),
+                          maxLines: 1, overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.bold)),
+                        const SizedBox(height: 5),
+                        Text(email, maxLines: 1, overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: Colors.white, fontSize: 13)),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'প্রোফাইল সম্পাদনা',
+                    onPressed: () => _comingSoon(context, 'প্রোফাইল সম্পাদনা'),
+                    icon: const Icon(Icons.edit, color: Colors.white),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
+              children: [
+                _ProfileMenuTile(icon: Icons.person_outline, title: 'আমার প্রোফাইল', onTap: () => _comingSoon(context, 'আমার প্রোফাইল')),
+                _ProfileMenuTile(icon: Icons.groups_outlined, title: 'গ্রুপ তৈরি করুন', onTap: () => _comingSoon(context, 'গ্রুপ তৈরি')),
+                _ProfileMenuTile(icon: Icons.bookmark_border, title: 'সংরক্ষিত বার্তা', onTap: () => _comingSoon(context, 'সংরক্ষিত বার্তা')),
+                _ProfileMenuTile(icon: Icons.settings_outlined, title: 'সেটিংস', onTap: () => _comingSoon(context, 'সেটিংস')),
+                _ProfileMenuTile(icon: Icons.help_outline, title: 'সহায়তা', onTap: () => _comingSoon(context, 'সহায়তা')),
+                _ProfileMenuTile(icon: Icons.info_outline, title: 'অ্যাপ সম্পর্কে', onTap: () => _comingSoon(context, 'অ্যাপ সম্পর্কে')),
+                const Divider(height: 24),
+                _ProfileMenuTile(
+                  icon: Icons.logout,
+                  title: 'লগআউট',
+                  color: orange,
+                  onTap: () async {
+                    await onLogout();
+                    if (context.mounted) Navigator.of(context).pop();
+                  },
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ProfileMenuTile extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final Color color;
+  final VoidCallback onTap;
+  const _ProfileMenuTile({
+    required this.icon,
+    required this.title,
+    required this.onTap,
+    this.color = const Color(0xFF171923),
+  });
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+    minVerticalPadding: 9,
+    contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+    leading: Icon(icon, color: color, size: 26),
+    title: Text(title, style: TextStyle(color: color, fontSize: 17, fontWeight: FontWeight.w500)),
+    onTap: onTap,
+  );
 }
 
 class ChatView extends StatefulWidget {
