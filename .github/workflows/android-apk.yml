@@ -60,7 +60,7 @@ jobs:
                       out.append('        <item name="android:statusBarColor">#1F2A6B</item>')
                       in_app_theme = False
                   out.append(line)
-              p.write_text('\\n'.join(out) + '\\n')
+              p.write_text('\n'.join(out) + '\n')
           PY
 
       - name: Apply Chithi launcher icon and force white system icons
