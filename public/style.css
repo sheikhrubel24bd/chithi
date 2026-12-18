@@ -24,3 +24,14 @@ body{font-family:'Hind Siliguri',system-ui,sans-serif;color:var(--ink);backgroun
 .side-head .brand img{width:40px;height:40px}
 .side-head .icon-btn{width:44px;height:44px}
 @media(max-width:760px){.side-head{height:72px;min-height:72px}}
+
+/* Final mobile layout corrections: keep chat header visible above keyboard */
+@media(max-width:760px){
+ .side-head{height:82px;min-height:82px;padding:calc(env(safe-area-inset-top) + 8px) 16px 8px}
+ .side-head .brand,.side-head .head-actions{transform:translateY(9px)}
+ .home-tabs{height:66px;padding-top:8px}
+ #chat{inset:0;height:100%;padding:0;display:flex;flex-direction:column;overflow:hidden;background:#eef0fb}
+ #chat .top{position:relative;top:auto;z-index:2;flex:0 0 auto;min-height:calc(66px + env(safe-area-inset-top));padding:calc(env(safe-area-inset-top) + 8px) 14px 8px 8px}
+ #msgs{flex:1 1 0;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+ #send{position:relative;z-index:2;flex:0 0 auto;padding-bottom:calc(env(safe-area-inset-bottom) + 10px)}
+}
