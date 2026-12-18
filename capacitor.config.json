@@ -1,0 +1,6 @@
+{
+  "appId": "com.chithi.app",
+  "appName": "চিঠি",
+  "webDir": "public",
+  "bundledWebRuntime": false
+}
