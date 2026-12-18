@@ -54,42 +54,94 @@ service cloud.firestore {
   }
 
   match /calls/{callId} {
-   function isParticipant() {
-    return signedIn()
-      && (request.auth.uid == resource.data.callerUid
-        || request.auth.uid == resource.data.calleeUid);
+   function isCaller() {
+    return signedIn() && request.auth.uid == resource.data.callerUid;
    }
+   function isCallee() {
+    return signedIn() && request.auth.uid == resource.data.calleeUid;
+   }
+   function isParticipant() {
+    return isCaller() || isCallee();
+   }
+
    allow create: if signedIn()
+     && request.resource.data.keys().hasOnly([
+       'callerUid', 'callerName', 'calleeUid', 'calleeName',
+       'callType', 'status', 'createdAt'
+     ])
      && request.resource.data.callerUid == request.auth.uid
+     && request.resource.data.callerName is string
      && request.resource.data.calleeUid is string
      && request.resource.data.calleeUid != request.auth.uid
-     && request.resource.data.status == 'ringing'
-     && request.resource.data.callType in ['audio', 'video'];
-   allow get, list: if signedIn()
-     && (request.auth.uid == resource.data.callerUid
-       || request.auth.uid == resource.data.calleeUid);
-   allow update: if isParticipant()
+     && request.resource.data.calleeName is string
+     && request.resource.data.callType in ['audio', 'video']
+     && request.resource.data.status == 'ringing';
+
+   allow get, list: if isParticipant();
+
+   // Caller publishes the offer exactly once.
+   allow update: if isCaller()
+     && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['offer'])
+     && !('offer' in resource.data)
+     && request.resource.data.offer is map
+     && request.resource.data.offer.sdp is string
+     && request.resource.data.offer.type == 'offer'
      && request.resource.data.callerUid == resource.data.callerUid
      && request.resource.data.calleeUid == resource.data.calleeUid
      && request.resource.data.callType == resource.data.callType
-     && request.resource.data.diff(resource.data).affectedKeys()
-       .hasOnly(['status', 'offer', 'answer', 'endedAt']);
+     ||
+     // Callee accepts by publishing the answer.
+     isCallee()
+     && resource.data.status == 'ringing'
+     && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['answer', 'status'])
+     && !('answer' in resource.data)
+     && request.resource.data.answer is map
+     && request.resource.data.answer.sdp is string
+     && request.resource.data.answer.type == 'answer'
+     && request.resource.data.status == 'accepted'
+     && request.resource.data.callerUid == resource.data.callerUid
+     && request.resource.data.calleeUid == resource.data.calleeUid
+     && request.resource.data.callType == resource.data.callType
+     ||
+     // Callee can reject a ringing call; either participant can end it.
+     isParticipant()
+     && resource.data.status in ['ringing', 'accepted']
+     && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'endedAt'])
+     && request.resource.data.status in ['rejected', 'ended']
+     && request.resource.data.endedAt is timestamp
+     && (request.resource.data.status == 'ended' || isCallee())
+     && request.resource.data.callerUid == resource.data.callerUid
+     && request.resource.data.calleeUid == resource.data.calleeUid
+     && request.resource.data.callType == resource.data.callType;
+
    allow delete: if false;
 
    match /{candidateCollection}/{candidateId} {
     function callData() {
      return get(/databases/$(database)/documents/calls/$(callId)).data;
     }
-    function callParticipant() {
+    function candidateOwner() {
      return signedIn()
-       && (request.auth.uid == callData().callerUid
-         || request.auth.uid == callData().calleeUid);
+       && (
+         (candidateCollection == 'callerCandidates'
+           && request.auth.uid == callData().callerUid)
+         ||
+         (candidateCollection == 'calleeCandidates'
+           && request.auth.uid == callData().calleeUid)
+       );
     }
-    allow read: if callParticipant()
+
+    allow read: if signedIn()
+      && request.auth.uid in [callData().callerUid, callData().calleeUid]
       && candidateCollection in ['callerCandidates', 'calleeCandidates'];
-    allow create: if callParticipant()
+
+    allow create: if candidateOwner()
       && candidateCollection in ['callerCandidates', 'calleeCandidates']
-      && request.resource.data.keys().hasOnly(['candidate', 'sdpMid', 'sdpMLineIndex']);
+      && request.resource.data.keys().hasOnly(['candidate', 'sdpMid', 'sdpMLineIndex'])
+      && request.resource.data.candidate is string
+      && (request.resource.data.sdpMid == null || request.resource.data.sdpMid is string)
+      && (request.resource.data.sdpMLineIndex == null || request.resource.data.sdpMLineIndex is int);
+
     allow update, delete: if false;
    }
   }
