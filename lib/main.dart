@@ -1097,7 +1097,6 @@ class _CallPageState extends State<CallPage> {
   Widget build(BuildContext context) {
     final video = widget.callType == 'video';
     return PopScope(
-      canPop: false,
       canPop: _allowPop,
       child: Scaffold(
         backgroundColor: const Color(0xFF11152D),
