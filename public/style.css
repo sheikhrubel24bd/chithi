@@ -35,3 +35,20 @@ body{font-family:'Hind Siliguri',system-ui,sans-serif;color:var(--ink);backgroun
  #msgs{flex:1 1 0;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
  #send{position:relative;z-index:2;flex:0 0 auto;padding-bottom:calc(env(safe-area-inset-bottom) + 10px)}
 }
+
+/* Chithi chat screen: clean white canvas and clearly distinct message sides */
+#chat{background:#fff}
+#msgs{background:#fff}
+#send{background:#fff}
+.b{background:#eef1fa;color:#1f2a6b;border:1px solid #e1e5f2;box-shadow:0 1px 2px rgba(31,42,107,.08)}
+.b.mine{background:#1f2a6b;color:#fff;border:1px solid #1f2a6b}
+.b time{color:#6a7397}
+.b.mine time{color:#e0e5ff}
+@media(max-width:760px){
+  #chat{background:#fff}
+  #chat .top{position:sticky;top:0;z-index:5;min-height:74px;padding-top:max(12px,env(safe-area-inset-top));padding-bottom:12px}
+  #msgs{background:#fff;overscroll-behavior:contain}
+  #send{background:#fff;padding-bottom:calc(env(safe-area-inset-bottom) + 12px)}
+  .side-head{padding-top:calc(env(safe-area-inset-top) + 12px);padding-bottom:12px}
+  .side-head .brand,.side-head .head-actions{transform:translateY(4px)}
+}
