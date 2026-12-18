@@ -1,9 +1,12 @@
+import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:http/http.dart' as http;
 
 const navy = Color(0xFF1F2A6B);
 const orange = Color(0xFFE85A36);
@@ -413,6 +416,8 @@ class ChatView extends StatefulWidget {
 class _ChatViewState extends State<ChatView> {
   final input = TextEditingController();
   bool sending = false;
+  bool uploadingImage = false;
+  final picker = ImagePicker();
   @override
   void dispose() { input.dispose(); super.dispose(); }
   Future<void> send() async {
@@ -431,6 +436,58 @@ class _ChatViewState extends State<ChatView> {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('পাঠানো যায়নি: $e')));
     } finally { if (mounted) setState(() => sending = false); }
   }
+  Future<void> pickAndSendImage() async {
+    if (sending || uploadingImage) return;
+    final file = await picker.pickImage(source: ImageSource.gallery, imageQuality: 82);
+    if (file == null) return;
+    setState(() => uploadingImage = true);
+    try {
+      final bytes = await file.readAsBytes();
+      if (bytes.length > 8 * 1024 * 1024) {
+        throw Exception('ছবির সাইজ ৮ MB-এর বেশি হতে পারবে না।');
+      }
+      final name = file.name.toLowerCase();
+      final allowed = ['.jpg', '.jpeg', '.png', '.webp', '.gif'];
+      if (!allowed.any(name.endsWith)) {
+        throw Exception('শুধু JPG, PNG, WEBP বা GIF ছবি পাঠানো যাবে।');
+      }
+      final request = http.MultipartRequest(
+        'POST',
+        Uri.parse('https://api.cloudinary.com/v1_1/tmc3oz1q/image/upload'),
+      )
+        ..fields['upload_preset'] = 'chithi_images'
+        ..files.add(http.MultipartFile.fromBytes('file', bytes, filename: file.name));
+      final streamed = await request.send();
+      final response = await http.Response.fromStream(streamed);
+      final result = jsonDecode(response.body) as Map<String, dynamic>;
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        throw Exception((result['error']?['message'] ?? 'ছবি আপলোড করা যায়নি').toString());
+      }
+      final imageUrl = result['secure_url'] as String?;
+      if (imageUrl == null || imageUrl.isEmpty) throw Exception('ছবির URL পাওয়া যায়নি।');
+      final db = FirebaseFirestore.instance;
+      final chat = db.collection('chats').doc(widget.chatId);
+      await chat.collection('messages').add({
+        'senderUid': FirebaseAuth.instance.currentUser!.uid,
+        'senderName': widget.myName,
+        'type': 'image',
+        'imageUrl': imageUrl,
+        'fileName': file.name,
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+      await chat.set({
+        'lastMessage': 'ছবি',
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('ছবি পাঠানো যায়নি: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => uploadingImage = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final uid = FirebaseAuth.instance.currentUser!.uid;
@@ -473,16 +530,40 @@ class _ChatViewState extends State<ChatView> {
                 padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
                 decoration: BoxDecoration(color: mine ? navy : const Color(0xFFEEF1FA), borderRadius: BorderRadius.circular(14)),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                  Text((m['text'] ?? '').toString(), style: TextStyle(color: mine ? Colors.white : navy, fontSize: 16)),
+                  if (m['type'] == 'image' && m['imageUrl'] != null)
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(9),
+                      child: Image.network(
+                        m['imageUrl'].toString(),
+                        width: 220,
+                        fit: BoxFit.cover,
+                        loadingBuilder: (context, child, progress) => progress == null
+                            ? child
+                            : const SizedBox(width: 220, height: 150, child: Center(child: CircularProgressIndicator())),
+                        errorBuilder: (context, error, stack) => const SizedBox(
+                          width: 220, height: 90,
+                          child: Center(child: Text('ছবি লোড হয়নি')),
+                        ),
+                      ),
+                    )
+                  else
+                    Text((m['text'] ?? '').toString(), style: TextStyle(color: mine ? Colors.white : navy, fontSize: 16)),
                   if (time != null) Text('${time.hour.toString().padLeft(2,'0')}:${time.minute.toString().padLeft(2,'0')}', style: TextStyle(color: mine ? Colors.white70 : Colors.black54, fontSize: 11)),
                 ]),
               ));
             });
           },
         )),
-        SafeArea(top:false, child: Padding(padding: const EdgeInsets.fromLTRB(10,8,10,8), child: Row(children: [
+        SafeArea(top:false, child: Padding(padding: const EdgeInsets.fromLTRB(8,8,8,8), child: Row(children: [
+          IconButton(
+            tooltip: 'ছবি পাঠান',
+            onPressed: uploadingImage || sending ? null : pickAndSendImage,
+            icon: uploadingImage
+                ? const SizedBox(width:20, height:20, child:CircularProgressIndicator(strokeWidth:2))
+                : const Icon(Icons.image_outlined, color: navy),
+          ),
           Expanded(child: TextField(controller: input, minLines: 1, maxLines: 4, textInputAction: TextInputAction.send, onSubmitted: (_) => send(), decoration: const InputDecoration(hintText: 'মেসেজ লিখুন', contentPadding: EdgeInsets.symmetric(horizontal:18, vertical:12)))),
-          const SizedBox(width:8),
+          const SizedBox(width:6),
           IconButton.filled(onPressed: sending ? null : send, style: IconButton.styleFrom(backgroundColor: navy, foregroundColor: Colors.white), icon: sending ? const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2,color:Colors.white)) : const Icon(Icons.send)),
         ]))),
       ]),
