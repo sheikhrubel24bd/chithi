@@ -37,41 +37,32 @@ jobs:
       - name: Sync web app to Android
         run: npx cap sync android
 
-      - name: Apply Chithi Android icon and native status bar theme
+      - name: Apply Chithi launcher icon and Android status bar
         run: |
-          python3 -m pip install --quiet pillow
+          python3 -m pip install --quiet pillow cairosvg
           python3 - <<'PY'
           from pathlib import Path
-          from PIL import Image, ImageDraw
-          import re
+          from PIL import Image
+          import cairosvg, io, re
           root = Path('android/app/src/main/res')
+          svg = Path('public/assets/logo.svg').read_bytes()
+          source = Image.open(io.BytesIO(cairosvg.svg2png(bytestring=svg, output_width=512, output_height=512))).convert('RGBA')
           for folder, size in [('mipmap-mdpi',48),('mipmap-hdpi',72),('mipmap-xhdpi',96),('mipmap-xxhdpi',144),('mipmap-xxxhdpi',192)]:
-              d = root / folder
-              d.mkdir(parents=True, exist_ok=True)
-              im = Image.new('RGBA',(size,size),'#1F2A6B')
-              dr = ImageDraw.Draw(im)
-              x0,y0,x1,y1 = int(size*.20),int(size*.31),int(size*.80),int(size*.72)
-              dr.rectangle((x0,y0,x1,y1),fill='white')
-              dr.line((x0,y0,int(size*.5),int(size*.56),x1,y0),fill='#E0482F',width=max(2,int(size*.055)),joint='curve')
-              rad=max(3,int(size*.07)); cx,cy=int(size*.5),int(size*.56)
-              dr.ellipse((cx-rad,cy-rad,cx+rad,cy+rad),fill='#F4A62A')
-              im.save(d/'ic_launcher.png'); im.save(d/'ic_launcher_round.png')
-          anydpi=root/'mipmap-anydpi-v26'; anydpi.mkdir(parents=True,exist_ok=True)
-          (anydpi/'ic_launcher.xml').write_text('<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@color/chithi_icon_bg"/><foreground android:drawable="@drawable/chithi_icon_fg"/></adaptive-icon>')
-          (anydpi/'ic_launcher_round.xml').write_text('<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@color/chithi_icon_bg"/><foreground android:drawable="@drawable/chithi_icon_fg"/></adaptive-icon>')
-          values=root/'values'; values.mkdir(parents=True,exist_ok=True)
-          (values/'chithi_icon.xml').write_text('<resources><color name="chithi_icon_bg">#1F2A6B</color></resources>')
-          drawable=root/'drawable'; drawable.mkdir(parents=True,exist_ok=True)
-          (drawable/'chithi_icon_fg.xml').write_text('<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="100" android:viewportHeight="100"><path android:fillColor="#FFFFFF" android:pathData="M20,30h60v42h-60z"/><path android:fillColor="#00000000" android:strokeColor="#E0482F" android:strokeWidth="6" android:pathData="M20,30L50,55L80,30"/><path android:fillColor="#F4A62A" android:pathData="M57,55a7,7 0,1 1,-14 0a7,7 0,1 1,14 0"/></vector>')
+              out = root / folder
+              out.mkdir(parents=True, exist_ok=True)
+              icon = source.resize((size,size), Image.Resampling.LANCZOS)
+              icon.save(out/'ic_launcher.png')
+              icon.save(out/'ic_launcher_round.png')
           for p in root.glob('values*/styles.xml'):
-              s=p.read_text()
-              s=re.sub(r'<item name="android:windowLightStatusBar">.*?</item>', '', s)
-              s=re.sub(r'<item name="android:statusBarColor">.*?</item>', '', s)
+              s = p.read_text()
+              s = re.sub(r'\\s*<item name="android:windowLightStatusBar">.*?</item>', '', s, flags=re.S)
+              s = re.sub(r'\\s*<item name="android:statusBarColor">.*?</item>', '', s, flags=re.S)
               def patch(m):
-                  block=m.group(0)
-                  if 'AppTheme' not in block: return block
-                  return block.replace('</style>', '    <item name="android:windowLightStatusBar">false</item>\\n        <item name="android:statusBarColor">#1F2A6B</item>\\n    </style>')
-              s=re.sub(r'<style\\b[^>]*>.*?</style>', patch, s, flags=re.S)
+                  block = m.group(0)
+                  if 'AppTheme' not in block:
+                      return block
+                  return block.replace('</style>', '        <item name="android:windowLightStatusBar">false</item>\\n        <item name="android:statusBarColor">#1F2A6B</item>\\n    </style>')
+              s = re.sub(r'<style\\b[^>]*>.*?</style>', patch, s, flags=re.S)
               p.write_text(s)
           PY
 
