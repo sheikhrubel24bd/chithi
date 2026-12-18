@@ -39,7 +39,7 @@ service cloud.firestore {
         (
           request.resource.data.type == 'image'
           && request.resource.data.imageUrl is string
-          && request.resource.data.imageUrl.matches('https://res\\.cloudinary\\.com/.*')
+          && request.resource.data.imageUrl.matches('https://res[.]cloudinary[.]com/.*')
         )
         ||
         (
