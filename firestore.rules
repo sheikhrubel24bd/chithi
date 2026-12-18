@@ -35,9 +35,20 @@ service cloud.firestore {
     allow create: if signedIn()
       && request.auth.uid in chat().members
       && request.resource.data.senderUid == request.auth.uid
-      && request.resource.data.text is string
-      && request.resource.data.text.size() > 0
-      && request.resource.data.text.size() <= 4000;
+      && (
+        (
+          request.resource.data.type == 'image'
+          && request.resource.data.imageUrl is string
+          && request.resource.data.imageUrl.matches('https://res\\.cloudinary\\.com/.*')
+        )
+        ||
+        (
+          (!('type' in request.resource.data) || request.resource.data.type == 'text')
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 4000
+        )
+      );
     allow update, delete: if false;
    }
   }
