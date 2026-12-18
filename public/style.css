@@ -134,3 +134,25 @@ body{font-family:'Hind Siliguri',system-ui,sans-serif;color:var(--ink);backgroun
   #chat .top{min-height:54px;height:54px}
   #send{min-height:58px;padding-top:6px;padding-bottom:6px}
 }
+
+/* Final authoritative mobile layout */
+#sidebar{display:flex;flex-direction:column;min-height:0;height:100%;overflow:hidden}
+.side-head{order:0;flex:0 0 104px;height:104px;min-height:104px;box-sizing:border-box;padding:env(safe-area-inset-top) 18px 12px;display:flex;align-items:flex-end}
+.side-head .brand,.side-head .head-actions{transform:none}
+.search-wrap{order:1;flex:0 0 auto}
+#appError{order:2;flex:0 0 auto}
+.list-label{order:3;flex:0 0 auto}
+#list{order:4;flex:1 1 auto;min-height:0;overflow:auto}
+#tabHint{order:5;flex:0 0 auto}
+.home-tabs{order:6;flex:0 0 calc(76px + env(safe-area-inset-bottom));height:calc(76px + env(safe-area-inset-bottom));box-sizing:border-box;padding:8px 0 calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--line);border-bottom:0;background:#fff}
+#chat,#msgs,#send{background:#fff}
+@media(max-width:760px){
+ #app{height:var(--chithi-vh,100dvh);min-height:0;overflow:hidden}
+ #sidebar{height:var(--chithi-vh,100dvh);min-height:0}
+ .side-head{flex-basis:calc(104px + env(safe-area-inset-top));height:calc(104px + env(safe-area-inset-top));min-height:calc(104px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 18px 12px}
+ #chat{position:fixed;inset:0;width:100%;height:var(--chithi-vh,100dvh);min-height:0;box-sizing:border-box;padding:0;display:flex;flex-direction:column;overflow:hidden;background:#fff;z-index:30;translate:100% 0}
+ #app.open #chat{translate:0 0}
+ #chat .top{position:relative;inset:auto;flex:0 0 66px;height:66px;min-height:66px;box-sizing:border-box;padding:8px 14px;background:var(--navy);color:#fff;z-index:2}
+ #msgs{flex:1 1 0;min-height:0;height:auto;overflow-x:hidden;overflow-y:auto;padding:14px;background:#fff;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+ #send{position:relative;flex:0 0 auto;min-height:64px;box-sizing:border-box;margin:0;padding:8px 12px max(8px,env(safe-area-inset-bottom));background:#fff;z-index:2}
+}
