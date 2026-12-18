@@ -36,7 +36,7 @@ jobs:
           ]
           for item in permissions:
               if item not in s:
-                  s = s.replace('    <application', item + '\\n    <application', 1)
+                  s = s.replace('    <application', item + '\n    <application', 1)
           p.write_text(s)
           PY
       - name: Install Flutter packages
