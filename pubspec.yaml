@@ -28,11 +28,14 @@ flutter:
   uses-material-design: true
   assets:
     - assets/chithi_logo.svg
+    - assets/chithi_wool_logo.png
 
 flutter_native_splash:
-  color: "#1F2A6B"
+  color: "#087DB8"
+  image: assets/chithi_wool_logo.png
   android: true
   ios: false
   web: false
   android_12:
-    color: "#1F2A6B"
+    color: "#087DB8"
+    image: assets/chithi_wool_logo.png
