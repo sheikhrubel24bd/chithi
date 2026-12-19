@@ -1310,7 +1310,7 @@ class KnitPanel extends StatelessWidget {
       gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
         colors: [Color.lerp(color, Colors.white, .17)!, color, Color.lerp(color, Colors.black, .10)!]),
       borderRadius: BorderRadius.circular(radius),
-      border: Border.all(color: const Color(0xFF63D64D), width: 5),
+      border: Border.all(color: const Color(0xFFE8C36D), width: 1.2),
       boxShadow: const [BoxShadow(color: Color(0x77301B10), blurRadius: 13, offset: Offset(0,6)),
         BoxShadow(color: Color(0x99FFFFFF), blurRadius: 2, offset: Offset(-2,-2))],
     ),
