@@ -1242,6 +1242,40 @@ class _CallPageState extends State<CallPage> {
   }
 }
 
+class KnitPanel extends StatelessWidget {
+  final Widget child;
+  final Color color;
+  final double radius;
+  final EdgeInsetsGeometry padding;
+  const KnitPanel({super.key, required this.child, required this.color,
+    this.radius = 20, this.padding = const EdgeInsets.all(8)});
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: padding,
+    decoration: BoxDecoration(
+      color: color,
+      borderRadius: BorderRadius.circular(radius),
+      border: Border.all(color: Colors.white.withValues(alpha: .9), width: 2),
+      boxShadow: const [BoxShadow(color: Color(0x443D2B18), blurRadius: 7, offset: Offset(0,3))],
+    ),
+    child: CustomPaint(foregroundPainter: _StitchPainter(), child: child),
+  );
+}
+class _StitchPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = Paint()..color = const Color(0x1C8B6A42)..strokeWidth = 1.2..strokeCap = StrokeCap.round;
+    for (double y=8; y<size.height; y+=10) {
+      for (double x=8; x<size.width; x+=12) {
+        canvas.drawLine(Offset(x-2,y-2),Offset(x+2,y+2),p);
+        canvas.drawLine(Offset(x+2,y-2),Offset(x-2,y+2),p);
+      }
+    }
+  }
+  @override
+  bool shouldRepaint(covariant _StitchPainter old) => false;
+}
+
 class KnitBackdrop extends StatelessWidget {
   final Widget child; final Color base;
   const KnitBackdrop({super.key, required this.child, this.base = knitCream});
