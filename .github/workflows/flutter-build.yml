@@ -4,7 +4,8 @@ on:
   push:
     branches: [main]
     paths:
-      - "lib/**"\n      - "assets/**"
+      - "lib/**"
+      - "assets/**"
       - "web/**"
       - "pubspec.yaml"
       - "analysis_options.yaml"
@@ -21,6 +22,8 @@ jobs:
           cache: true
       - name: Generate Android platform files
         run: flutter create --platforms=android --org com.chithi --project-name chithi .
+      - name: Install Pillow for launcher icon generation
+        run: python3 -m pip install --user pillow
       - name: Generate Chithi knitted launcher icon
         run: |
           python3 - <<'PY'
