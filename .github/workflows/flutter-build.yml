@@ -90,15 +90,23 @@ jobs:
         run: dart run flutter_native_splash:create
       - name: Analyze app source
         run: flutter analyze --no-fatal-infos lib
-      - name: Build Android APK
-        run: flutter build apk --release
+      - name: Build Android APKs per CPU architecture
+        run: flutter build apk --release --split-per-abi
+      - name: Build Android App Bundle
+        run: flutter build appbundle --release
       - name: Build Flutter Web
         run: flutter build web --release
-      - name: Upload Android APK
+      - name: Upload Android APKs per CPU architecture
         uses: actions/upload-artifact@v4
         with:
-          name: chithi-flutter-android-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+          name: chithi-android-split-apks
+          path: build/app/outputs/flutter-apk/app-*-release.apk
+          retention-days: 14
+      - name: Upload Android App Bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: chithi-android-app-bundle
+          path: build/app/outputs/bundle/release/app-release.aab
           retention-days: 14
       - name: Upload Flutter Web
         uses: actions/upload-artifact@v4
