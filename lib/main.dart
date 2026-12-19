@@ -1307,63 +1307,43 @@ class KnitPanel extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: padding,
     decoration: BoxDecoration(
-      gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
-        colors: [Color.lerp(color, Colors.white, .17)!, color, Color.lerp(color, Colors.black, .10)!]),
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [
+          Color.lerp(color, Colors.white, .20)!,
+          color,
+          Color.lerp(color, Colors.black, .07)!,
+        ],
+      ),
       borderRadius: BorderRadius.circular(radius),
       border: Border.all(color: const Color(0xFFE8C36D), width: 1.2),
-      boxShadow: const [BoxShadow(color: Color(0x77301B10), blurRadius: 13, offset: Offset(0,6)),
-        BoxShadow(color: Color(0x99FFFFFF), blurRadius: 2, offset: Offset(-2,-2))],
+      boxShadow: const [
+        BoxShadow(color: Color(0x55301B10), blurRadius: 12, offset: Offset(0, 5)),
+        BoxShadow(color: Color(0x66FFFFFF), blurRadius: 2, offset: Offset(-2, -2)),
+      ],
     ),
-    child: CustomPaint(painter: _StitchPainter(color), child: child),
+    child: child,
   );
-}
-class _StitchPainter extends CustomPainter {
-  final Color base;
-  _StitchPainter(this.base);
-  @override
-  void paint(Canvas canvas, Size size) {
-    final dark = Paint()..color = Color.lerp(base, Colors.black, .22)!.withValues(alpha:.24)
-      ..strokeWidth = 2.8..strokeCap = StrokeCap.round..style = PaintingStyle.stroke;
-    final light = Paint()..color = Color.lerp(base, Colors.white, .60)!.withValues(alpha:.38)
-      ..strokeWidth = 1.8..strokeCap = StrokeCap.round..style = PaintingStyle.stroke;
-    for (double y=9; y<size.height-4; y+=17) {
-      for (double x=9+(((y/17).floor().isEven)?0:8); x<size.width-5; x+=18) {
-        final path=Path()..moveTo(x-4,y-3)..cubicTo(x-5,y+1,x-2,y+5,x,y+5)
-          ..cubicTo(x+2,y+5,x+5,y+1,x+4,y-3);
-        canvas.drawPath(path, dark);
-        canvas.drawPath(path.shift(const Offset(-1.1,-1.2)), light);
-      }
-    }
-  }
-  @override bool shouldRepaint(covariant _StitchPainter old) => old.base!=base;
 }
 
 class KnitBackdrop extends StatelessWidget {
-  final Widget child; final Color base;
+  final Widget child;
+  final Color base;
   const KnitBackdrop({super.key, required this.child, this.base = knitCream});
-  @override Widget build(BuildContext context) => CustomPaint(
-    painter: _KnitPainter(base), child: child);
-}
-class _KnitPainter extends CustomPainter {
-  final Color base; _KnitPainter(this.base);
-  @override void paint(Canvas canvas, Size size) {
-    canvas.drawRect(Offset.zero & size, Paint()..shader=LinearGradient(
-      begin: Alignment.topLeft,end: Alignment.bottomRight,
-      colors:[Color.lerp(base,Colors.white,.10)!,base,Color.lerp(base,Colors.black,.18)!]
-    ).createShader(Offset.zero & size));
-    final shadow=Paint()..color=Colors.black.withValues(alpha:.22)..strokeWidth=4
-      ..strokeCap=StrokeCap.round..style=PaintingStyle.stroke;
-    final shine=Paint()..color=Colors.white.withValues(alpha:.22)..strokeWidth=2.3
-      ..strokeCap=StrokeCap.round..style=PaintingStyle.stroke;
-    for(double y=-4;y<size.height+16;y+=15) {
-      for(double x=-4;x<size.width+16;x+=15) {
-        final cx=x+((y/15).floor().isEven?0:7.5);
-        final path=Path()..moveTo(cx-5,y-5)..cubicTo(cx-7,y+1,cx-2,y+7,cx,y+7)
-          ..cubicTo(cx+2,y+7,cx+7,y+1,cx+5,y-5);
-        canvas.drawPath(path,shadow);
-        canvas.drawPath(path.shift(const Offset(-1.3,-1.5)),shine);
-      }
-    }
-  }
-  @override bool shouldRepaint(covariant _KnitPainter old)=>old.base!=base;
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [
+          Color.lerp(base, Colors.white, .13)!,
+          base,
+          Color.lerp(base, Colors.black, .14)!,
+        ],
+      ),
+    ),
+    child: child,
+  );
 }
