@@ -95,11 +95,11 @@ jobs:
         run: dart run flutter_native_splash:create
       - name: Analyze app source
         run: flutter analyze --no-fatal-infos lib
-      - name: Build Android APK (arm64-v8a only)
-        run: flutter build apk --release --target-platform android-arm64
-      - name: Upload arm64-v8a APK
+      - name: Build universal Android APK (all supported CPU architectures)
+        run: flutter build apk --release
+      - name: Upload universal Android APK
         uses: actions/upload-artifact@v4
         with:
-          name: chithi-arm64-v8a-apk
+          name: chithi-universal-android-apk
           path: build/app/outputs/flutter-apk/app-release.apk
           retention-days: 14
