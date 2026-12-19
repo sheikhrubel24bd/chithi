@@ -1314,7 +1314,7 @@ class KnitPanel extends StatelessWidget {
       boxShadow: const [BoxShadow(color: Color(0x77301B10), blurRadius: 13, offset: Offset(0,6)),
         BoxShadow(color: Color(0x99FFFFFF), blurRadius: 2, offset: Offset(-2,-2))],
     ),
-    child: CustomPaint(foregroundPainter: _StitchPainter(color), child: child),
+    child: CustomPaint(painter: _StitchPainter(color), child: child),
   );
 }
 class _StitchPainter extends CustomPainter {
@@ -1322,12 +1322,12 @@ class _StitchPainter extends CustomPainter {
   _StitchPainter(this.base);
   @override
   void paint(Canvas canvas, Size size) {
-    final dark = Paint()..color = Color.lerp(base, Colors.black, .22)!.withValues(alpha:.42)
-      ..strokeWidth = 3.3..strokeCap = StrokeCap.round..style = PaintingStyle.stroke;
-    final light = Paint()..color = Color.lerp(base, Colors.white, .60)!.withValues(alpha:.72)
-      ..strokeWidth = 2.2..strokeCap = StrokeCap.round..style = PaintingStyle.stroke;
-    for (double y=9; y<size.height-4; y+=12) {
-      for (double x=9+(((y/12).floor().isEven)?0:7); x<size.width-5; x+=14) {
+    final dark = Paint()..color = Color.lerp(base, Colors.black, .22)!.withValues(alpha:.24)
+      ..strokeWidth = 2.8..strokeCap = StrokeCap.round..style = PaintingStyle.stroke;
+    final light = Paint()..color = Color.lerp(base, Colors.white, .60)!.withValues(alpha:.38)
+      ..strokeWidth = 1.8..strokeCap = StrokeCap.round..style = PaintingStyle.stroke;
+    for (double y=9; y<size.height-4; y+=17) {
+      for (double x=9+(((y/17).floor().isEven)?0:8); x<size.width-5; x+=18) {
         final path=Path()..moveTo(x-4,y-3)..cubicTo(x-5,y+1,x-2,y+5,x,y+5)
           ..cubicTo(x+2,y+5,x+5,y+1,x+4,y-3);
         canvas.drawPath(path, dark);
