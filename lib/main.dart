@@ -10,8 +10,13 @@ import 'package:http/http.dart' as http;
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'dart:async';
 
-const navy = Color(0xFF1F2A6B);
-const orange = Color(0xFFE85A36);
+const navy = Color(0xFF087DB8);
+const orange = Color(0xFFE53946);
+const knitCream = Color(0xFFFFEBCB);
+const knitGreen = Color(0xFF16834A);
+const knitBlue = Color(0xFF087DB8);
+const knitRed = Color(0xFFE53946);
+const knitYellow = Color(0xFFFFC247);
 const firebaseOptions = FirebaseOptions(
   apiKey: 'AIzaSyBWCKswTG6sIGAxGvUFk5bkbiUVYHqAmHE',
   authDomain: 'chithi-70d0d.firebaseapp.com',
@@ -43,9 +48,9 @@ class ChithiApp extends StatelessWidget {
     theme: ThemeData(
       useMaterial3: true,
       colorScheme: ColorScheme.fromSeed(seedColor: navy, primary: navy),
-      scaffoldBackgroundColor: Colors.white,
+      scaffoldBackgroundColor: knitCream,
       appBarTheme: const AppBarTheme(
-        backgroundColor: navy, foregroundColor: Colors.white,
+        backgroundColor: knitRed, foregroundColor: Colors.white,
         elevation: 0, centerTitle: false,
         systemOverlayStyle: SystemUiOverlayStyle(
           statusBarColor: navy, statusBarIconBrightness: Brightness.light,
@@ -53,7 +58,7 @@ class ChithiApp extends StatelessWidget {
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
-        filled: true, fillColor: const Color(0xFFF4F5FB),
+        filled: true, fillColor: const Color(0xFFFFF7E9),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
       ),
     ),
@@ -221,8 +226,8 @@ class _HomePageState extends State<HomePage> {
     return Scaffold(body: peerId == null ? sidebar : conversation);
   }
 
-  Widget _sidebar() => Container(color: navy, child: SafeArea(child: Container(color: Colors.white, child: Column(children: [
-    Container(height: 76, color: navy, padding: const EdgeInsets.symmetric(horizontal: 18), child: Row(children: [
+  Widget _sidebar() => KnitBackdrop(base: knitCream, child: SafeArea(child: Column(children: [
+    KnitPanel(color: knitBlue, radius: 0, padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8), child: SizedBox(height: 60, child: Row(children: [
       SizedBox(width: 46, height: 46, child: SvgPicture.asset('assets/chithi_logo.svg')),
       const SizedBox(width: 10),
       const Text('চিঠি', style: TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.bold)),
@@ -236,21 +241,26 @@ class _HomePageState extends State<HomePage> {
         PopupMenuItem(value: 'about', child: Text('অ্যাপ সম্পর্কে')),
         PopupMenuItem(value: 'logout', child: Text('লগআউট')),
       ]),
-    ])),
+    ]))),
     Padding(padding: const EdgeInsets.all(14), child: TextField(
       controller: searchController, onChanged: (v) => setState(() => search = v.trim().toLowerCase()),
       decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'নাম দিয়ে খুঁজুন'),
     )),
     Expanded(child: IndexedStack(index: tab, children: [_chatsList(), _placeholder('গ্রুপ চ্যাট সুবিধা শিগগিরই আসছে'), _contactsList()])),
-    NavigationBar(
-      selectedIndex: tab, onDestinationSelected: (v) => setState(() { tab = v; search = ''; searchController.clear(); }),
-      destinations: const [
-        NavigationDestination(icon: Icon(Icons.chat_bubble_outline), label: 'চ্যাট'),
-        NavigationDestination(icon: Icon(Icons.groups_outlined), label: 'গ্রুপ'),
-        NavigationDestination(icon: Icon(Icons.contacts_outlined), label: 'কন্টাক্ট'),
-      ],
+    Container(
+      margin: const EdgeInsets.all(10),
+      decoration: BoxDecoration(color: knitCream, borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: Colors.white, width: 3),
+        boxShadow: const [BoxShadow(color: Color(0x553C2A16), blurRadius: 9, offset: Offset(0,4))]),
+      child: NavigationBar(backgroundColor: Colors.transparent, elevation: 0, indicatorColor: knitGreen,
+        selectedIndex: tab, onDestinationSelected: (v) => setState(() { tab = v; search = ''; searchController.clear(); }),
+        destinations: const [
+          NavigationDestination(icon: Icon(Icons.chat_bubble_outline), selectedIcon: Icon(Icons.chat_bubble,color: Colors.white), label: 'চ্যাট'),
+          NavigationDestination(icon: Icon(Icons.groups_outlined), selectedIcon: Icon(Icons.groups,color: Colors.white), label: 'গ্রুপ'),
+          NavigationDestination(icon: Icon(Icons.contacts_outlined), selectedIcon: Icon(Icons.contacts,color: Colors.white), label: 'কন্টাক্ট'),
+        ]),
     ),
-  ]))));
+  ])));
 
   Widget _placeholder(String text) => Center(child: Text(text, textAlign: TextAlign.center));
   Widget _chatsList() => StreamBuilder<QuerySnapshot<Map<String,dynamic>>>(
@@ -269,7 +279,12 @@ class _HomePageState extends State<HomePage> {
         final data = d.data(); final members = List<String>.from(data['members'] ?? []);
         final other = members.firstWhere((x) => x != me.uid, orElse: () => '');
         final n = (data['names']?[other] ?? 'ব্যবহারকারী').toString();
-        return ListTile(leading: _personAvatar(other, n), title: Text(n), subtitle: Text((data['lastMessage'] ?? '').toString(), maxLines: 1, overflow: TextOverflow.ellipsis), onTap: () => _open(other,n));
+        return Padding(padding: const EdgeInsets.symmetric(horizontal:12,vertical:5),
+          child: KnitPanel(color: const Color(0xFFFFF8E9), radius: 22, padding: const EdgeInsets.symmetric(horizontal:12,vertical:5),
+            child: ListTile(contentPadding: EdgeInsets.zero, leading: _personAvatar(other,n),
+              title: Text(n,style: const TextStyle(fontWeight: FontWeight.w800,color: Color(0xFF173C2A))),
+              subtitle: Text((data['lastMessage'] ?? '').toString(),maxLines:1,overflow:TextOverflow.ellipsis),
+              onTap: () => _open(other,n))));
       }).toList());
     },
   );
@@ -720,7 +735,9 @@ class _ChatViewState extends State<ChatView> {
   Widget build(BuildContext context) {
     final uid = FirebaseAuth.instance.currentUser!.uid;
     return Scaffold(
+      backgroundColor: knitCream,
       appBar: AppBar(
+        backgroundColor: knitGreen,
         leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: widget.onBack),
         title: Text(widget.peerName),
         actions: [
@@ -752,7 +769,7 @@ class _ChatViewState extends State<ChatView> {
                 constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .78),
                 margin: const EdgeInsets.symmetric(vertical: 4),
                 padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
-                decoration: BoxDecoration(color: mine ? navy : const Color(0xFFEEF1FA), borderRadius: BorderRadius.circular(14)),
+                decoration: BoxDecoration(color: mine ? const Color(0xFFDDF3D5) : const Color(0xFFFFF8E9), borderRadius: BorderRadius.circular(22), border: Border.all(color: Colors.white,width:2), boxShadow: const [BoxShadow(color: Color(0x223D2B18),blurRadius:5,offset:Offset(0,2))]),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
                   if (m['type'] == 'image' && m['imageUrl'] != null)
                     ClipRRect(
@@ -811,7 +828,7 @@ class _ChatViewState extends State<ChatView> {
                       ]),
                     ])
                   else
-                    Text((m['text'] ?? '').toString(), style: TextStyle(color: mine ? Colors.white : navy, fontSize: 16)),
+                    Text((m['text'] ?? '').toString(), style: const TextStyle(color: Color(0xFF173C2A), fontSize: 16)),
                   if (time != null) Text('${time.hour.toString().padLeft(2,'0')}:${time.minute.toString().padLeft(2,'0')}', style: TextStyle(color: mine ? Colors.white70 : Colors.black54, fontSize: 11)),
                 ]),
               ));
@@ -1223,4 +1240,26 @@ class _CallPageState extends State<CallPage> {
       ),
     );
   }
+}
+
+class KnitBackdrop extends StatelessWidget {
+  final Widget child; final Color base;
+  const KnitBackdrop({super.key, required this.child, this.base = knitCream});
+  @override Widget build(BuildContext context) => CustomPaint(
+    painter: _KnitPainter(base), child: child);
+}
+class _KnitPainter extends CustomPainter {
+  final Color base; _KnitPainter(this.base);
+  @override void paint(Canvas canvas, Size size) {
+    canvas.drawRect(Offset.zero & size, Paint()..color=base);
+    final p=Paint()..color=Colors.white.withValues(alpha:.28)..strokeWidth=2..strokeCap=StrokeCap.round;
+    for(double y=0;y<size.height+12;y+=13) {
+      for(double x=0;x<size.width+12;x+=12) {
+        final cx=x+((y/13).floor().isEven?0:6);
+        canvas.drawLine(Offset(cx-3,y-3),Offset(cx+3,y+3),p);
+        canvas.drawLine(Offset(cx+3,y-3),Offset(cx-3,y+3),p);
+      }
+    }
+  }
+  @override bool shouldRepaint(covariant _KnitPainter old)=>old.base!=base;
 }
