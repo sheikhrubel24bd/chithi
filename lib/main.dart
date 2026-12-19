@@ -139,31 +139,86 @@ class _LoginPageState extends State<LoginPage> {
   }
   @override
   Widget build(BuildContext context) => Scaffold(
-    body: Center(child: ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 420),
-      child: SingleChildScrollView(padding: const EdgeInsets.all(24), child: Form(
-        key: form, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          SizedBox(width: 84, height: 84, child: Image.asset('assets/chithi_wool_logo.png', fit: BoxFit.contain)),
-          const SizedBox(height: 8),
-          const Text('চিঠি', textAlign: TextAlign.center, style: TextStyle(color: navy, fontSize: 42, fontWeight: FontWeight.bold)),
-          Text(register ? 'নতুন অ্যাকাউন্ট খুলুন' : 'আপনার অ্যাকাউন্টে প্রবেশ করুন', textAlign: TextAlign.center),
-          const SizedBox(height: 28),
-          if (register) ...[
-            TextFormField(controller: name, decoration: const InputDecoration(labelText: 'আপনার নাম'), validator: (v) => (v == null || v.trim().isEmpty) ? 'নাম লিখুন' : null),
-            const SizedBox(height: 12),
-          ],
-          TextFormField(controller: email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'ইমেইল'), validator: (v) => (v == null || !v.contains('@')) ? 'সঠিক ইমেইল লিখুন' : null),
-          const SizedBox(height: 12),
-          TextFormField(controller: pass, obscureText: true, decoration: const InputDecoration(labelText: 'পাসওয়ার্ড'), validator: (v) => (v == null || v.length < 6) ? 'কমপক্ষে ৬ অক্ষর দিন' : null),
-          if (register) ...[
-            const SizedBox(height: 12),
-            TextFormField(controller: confirm, obscureText: true, decoration: const InputDecoration(labelText: 'পাসওয়ার্ড নিশ্চিত করুন'), validator: (v) => v != pass.text ? 'পাসওয়ার্ড মিলছে না' : null),
-          ],
-          if (error.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 12), child: Text(error, style: const TextStyle(color: Colors.red))),
-          const SizedBox(height: 18),
-          FilledButton(onPressed: busy ? null : submit, style: FilledButton.styleFrom(backgroundColor: navy, padding: const EdgeInsets.all(15)), child: busy ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2)) : Text(register ? 'অ্যাকাউন্ট খুলুন' : 'লগইন করুন')),
-          TextButton(onPressed: busy ? null : () => setState(() { register = !register; error = ''; }), child: Text(register ? 'আগে থেকেই অ্যাকাউন্ট আছে? লগইন করুন' : 'নতুন অ্যাকাউন্ট খুলুন')),
-        ]),
+    backgroundColor: knitCream,
+    body: KnitBackdrop(base: knitCream, child: SafeArea(
+      child: Center(child: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 24),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 440),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Center(child: KnitPanel(
+              color: knitBlue, radius: 34,
+              padding: const EdgeInsets.all(18),
+              child: Column(children: [
+                SizedBox(width: 116, height: 116,
+                  child: Image.asset('assets/chithi_wool_logo.png', fit: BoxFit.contain)),
+                const SizedBox(height: 8),
+                const Text('চিঠি', style: TextStyle(color: Colors.white,
+                  fontSize: 42, fontWeight: FontWeight.w900, letterSpacing: 1)),
+                const Text('আপনজনের সাথে উষ্ণ যোগাযোগ',
+                  style: TextStyle(color: Color(0xFFFFF0D5), fontSize: 14)),
+              ]),
+            )),
+            const SizedBox(height: 22),
+            KnitPanel(
+              color: const Color(0xFFFFF8E9), radius: 28,
+              padding: const EdgeInsets.fromLTRB(20, 22, 20, 18),
+              child: Form(key: form, child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Text(register ? 'নতুন চিঠির ঠিকানা খুলুন' : 'আবার স্বাগতম!',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: knitGreen, fontSize: 23, fontWeight: FontWeight.w900)),
+                  const SizedBox(height: 5),
+                  Text(register ? 'আপনার তথ্য দিয়ে অ্যাকাউন্ট তৈরি করুন' : 'লগইন করে প্রিয়জনের সাথে কথা বলুন',
+                    textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF6D6659))),
+                  const SizedBox(height: 22),
+                  if (register) ...[
+                    TextFormField(controller: name, textCapitalization: TextCapitalization.words,
+                      decoration: const InputDecoration(labelText: 'আপনার নাম', prefixIcon: Icon(Icons.person_outline, color: knitGreen)),
+                      validator: (v) => (v == null || v.trim().isEmpty) ? 'নাম লিখুন' : null),
+                    const SizedBox(height: 13),
+                  ],
+                  TextFormField(controller: email, keyboardType: TextInputType.emailAddress,
+                    decoration: const InputDecoration(labelText: 'ইমেইল', prefixIcon: Icon(Icons.alternate_email, color: knitGreen)),
+                    validator: (v) => (v == null || !v.contains('@')) ? 'সঠিক ইমেইল লিখুন' : null),
+                  const SizedBox(height: 13),
+                  TextFormField(controller: pass, obscureText: true,
+                    decoration: const InputDecoration(labelText: 'পাসওয়ার্ড', prefixIcon: Icon(Icons.lock_outline, color: knitGreen)),
+                    validator: (v) => (v == null || v.length < 6) ? 'কমপক্ষে ৬ অক্ষর দিন' : null),
+                  if (register) ...[
+                    const SizedBox(height: 13),
+                    TextFormField(controller: confirm, obscureText: true,
+                      decoration: const InputDecoration(labelText: 'পাসওয়ার্ড নিশ্চিত করুন', prefixIcon: Icon(Icons.verified_user_outlined, color: knitGreen)),
+                      validator: (v) => v != pass.text ? 'পাসওয়ার্ড মিলছে না' : null),
+                  ],
+                  if (error.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 12),
+                    child: Text(error, style: const TextStyle(color: knitRed), textAlign: TextAlign.center)),
+                  const SizedBox(height: 20),
+                  SizedBox(height: 54, child: FilledButton(
+                    onPressed: busy ? null : submit,
+                    style: FilledButton.styleFrom(backgroundColor: knitGreen, foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(19),
+                        side: const BorderSide(color: Color(0xFFB5E0B8), width: 2)),
+                      elevation: 3, shadowColor: const Color(0x663D2B18)),
+                    child: busy ? const SizedBox(height: 22, width: 22,
+                      child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                      : Text(register ? 'অ্যাকাউন্ট তৈরি করুন' : 'লগইন করুন',
+                        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)))),
+                  const SizedBox(height: 8),
+                  TextButton(
+                    onPressed: busy ? null : () => setState(() { register = !register; error = ''; }),
+                    style: TextButton.styleFrom(foregroundColor: knitBlue),
+                    child: Text(register ? 'আগে থেকেই অ্যাকাউন্ট আছে? লগইন করুন' : 'নতুন অ্যাকাউন্ট খুলুন',
+                      style: const TextStyle(fontWeight: FontWeight.w700))),
+                ],
+              )),
+            ),
+            const SizedBox(height: 14),
+            const Text('নরম উলের ছোঁয়ায়, আপনজনের কাছে',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Color(0xFF786C59), fontSize: 13, fontWeight: FontWeight.w600)),
+          ]),
+        ),
       )),
     )),
   );
