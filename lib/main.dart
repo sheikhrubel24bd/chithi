@@ -72,7 +72,7 @@ class ChithiSplashScreen extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: navy,
     body: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-      SizedBox(width: 112, height: 112, child: SvgPicture.asset('assets/chithi_logo.svg')),
+      SizedBox(width: 112, height: 112, child: Image.asset('assets/chithi_wool_logo.png', fit: BoxFit.contain)),
       SizedBox(height: 16),
       Text('চিঠি', style: TextStyle(color: Colors.white, fontSize: 46, fontWeight: FontWeight.bold)),
       SizedBox(height: 8),
@@ -143,7 +143,7 @@ class _LoginPageState extends State<LoginPage> {
       constraints: const BoxConstraints(maxWidth: 420),
       child: SingleChildScrollView(padding: const EdgeInsets.all(24), child: Form(
         key: form, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          SizedBox(width: 84, height: 84, child: SvgPicture.asset('assets/chithi_logo.svg')),
+          SizedBox(width: 84, height: 84, child: Image.asset('assets/chithi_wool_logo.png', fit: BoxFit.contain)),
           const SizedBox(height: 8),
           const Text('চিঠি', textAlign: TextAlign.center, style: TextStyle(color: navy, fontSize: 42, fontWeight: FontWeight.bold)),
           Text(register ? 'নতুন অ্যাকাউন্ট খুলুন' : 'আপনার অ্যাকাউন্টে প্রবেশ করুন', textAlign: TextAlign.center),
@@ -228,7 +228,7 @@ class _HomePageState extends State<HomePage> {
 
   Widget _sidebar() => KnitBackdrop(base: knitCream, child: SafeArea(child: Column(children: [
     KnitPanel(color: knitBlue, radius: 0, padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8), child: SizedBox(height: 60, child: Row(children: [
-      SizedBox(width: 46, height: 46, child: SvgPicture.asset('assets/chithi_logo.svg')),
+      SizedBox(width: 46, height: 46, child: Image.asset('assets/chithi_wool_logo.png', fit: BoxFit.contain)),
       const SizedBox(width: 10),
       const Text('চিঠি', style: TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.bold)),
       const Spacer(),
@@ -335,7 +335,7 @@ class _HomePageState extends State<HomePage> {
   }
 
   Widget _welcome() => Center(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-    SizedBox(width: 96, height: 96, child: SvgPicture.asset('assets/chithi_logo.svg')),
+    SizedBox(width: 96, height: 96, child: Image.asset('assets/chithi_wool_logo.png', fit: BoxFit.contain)),
     SizedBox(height: 12), Text('চিঠিতে স্বাগতম', style: TextStyle(fontSize: 26, color: navy, fontWeight: FontWeight.bold)),
     Text('আপনজনের সাথে কথা বলা শুরু করুন।'),
   ]));
