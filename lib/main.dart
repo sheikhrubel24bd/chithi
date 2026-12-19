@@ -12,11 +12,11 @@ import 'dart:async';
 
 const navy = Color(0xFF087DB8);
 const orange = Color(0xFFE53946);
-const knitCream = Color(0xFFFFEBCB);
-const knitGreen = Color(0xFF16834A);
-const knitBlue = Color(0xFF087DB8);
+const knitCream = Color(0xFFFFE8C2);
+const knitGreen = Color(0xFF19A83B);
+const knitBlue = Color(0xFF0755A5);
 const knitRed = Color(0xFFE53946);
-const knitYellow = Color(0xFFFFC247);
+const knitYellow = Color(0xFFFFC52E);
 const firebaseOptions = FirebaseOptions(
   apiKey: 'AIzaSyBWCKswTG6sIGAxGvUFk5bkbiUVYHqAmHE',
   authDomain: 'chithi-70d0d.firebaseapp.com',
@@ -139,8 +139,8 @@ class _LoginPageState extends State<LoginPage> {
   }
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: knitCream,
-    body: KnitBackdrop(base: knitCream, child: SafeArea(
+    backgroundColor: knitBlue,
+    body: KnitBackdrop(base: knitBlue, child: SafeArea(
       child: Center(child: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 24),
         child: ConstrainedBox(
@@ -161,13 +161,13 @@ class _LoginPageState extends State<LoginPage> {
             )),
             const SizedBox(height: 22),
             KnitPanel(
-              color: const Color(0xFFFFF8E9), radius: 28,
+              color: const Color(0xFFFFF1D9), radius: 28,
               padding: const EdgeInsets.fromLTRB(20, 22, 20, 18),
               child: Form(key: form, child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   Text(register ? 'নতুন চিঠির ঠিকানা খুলুন' : 'আবার স্বাগতম!',
                     textAlign: TextAlign.center,
-                    style: const TextStyle(color: knitGreen, fontSize: 23, fontWeight: FontWeight.w900)),
+                    style: const TextStyle(color: Color(0xFF087B32), fontSize: 23, fontWeight: FontWeight.w900)),
                   const SizedBox(height: 5),
                   Text(register ? 'আপনার তথ্য দিয়ে অ্যাকাউন্ট তৈরি করুন' : 'লগইন করে প্রিয়জনের সাথে কথা বলুন',
                     textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF6D6659))),
@@ -1308,27 +1308,35 @@ class KnitPanel extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: padding,
     decoration: BoxDecoration(
-      color: color,
+      gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
+        colors: [Color.lerp(color, Colors.white, .17)!, color, Color.lerp(color, Colors.black, .10)!]),
       borderRadius: BorderRadius.circular(radius),
-      border: Border.all(color: Colors.white.withValues(alpha: .9), width: 2),
-      boxShadow: const [BoxShadow(color: Color(0x443D2B18), blurRadius: 7, offset: Offset(0,3))],
+      border: Border.all(color: const Color(0xFF63D64D), width: 5),
+      boxShadow: const [BoxShadow(color: Color(0x77301B10), blurRadius: 13, offset: Offset(0,6)),
+        BoxShadow(color: Color(0x99FFFFFF), blurRadius: 2, offset: Offset(-2,-2))],
     ),
-    child: CustomPaint(foregroundPainter: _StitchPainter(), child: child),
+    child: CustomPaint(foregroundPainter: _StitchPainter(color), child: child),
   );
 }
 class _StitchPainter extends CustomPainter {
+  final Color base;
+  _StitchPainter(this.base);
   @override
   void paint(Canvas canvas, Size size) {
-    final p = Paint()..color = const Color(0x1C8B6A42)..strokeWidth = 1.2..strokeCap = StrokeCap.round;
-    for (double y=8; y<size.height; y+=10) {
-      for (double x=8; x<size.width; x+=12) {
-        canvas.drawLine(Offset(x-2,y-2),Offset(x+2,y+2),p);
-        canvas.drawLine(Offset(x+2,y-2),Offset(x-2,y+2),p);
+    final dark = Paint()..color = Color.lerp(base, Colors.black, .22)!.withValues(alpha:.42)
+      ..strokeWidth = 3.3..strokeCap = StrokeCap.round..style = PaintingStyle.stroke;
+    final light = Paint()..color = Color.lerp(base, Colors.white, .60)!.withValues(alpha:.72)
+      ..strokeWidth = 2.2..strokeCap = StrokeCap.round..style = PaintingStyle.stroke;
+    for (double y=9; y<size.height-4; y+=12) {
+      for (double x=9+(((y/12).floor().isEven)?0:7); x<size.width-5; x+=14) {
+        final path=Path()..moveTo(x-4,y-3)..cubicTo(x-5,y+1,x-2,y+5,x,y+5)
+          ..cubicTo(x+2,y+5,x+5,y+1,x+4,y-3);
+        canvas.drawPath(path, dark);
+        canvas.drawPath(path.shift(const Offset(-1.1,-1.2)), light);
       }
     }
   }
-  @override
-  bool shouldRepaint(covariant _StitchPainter old) => false;
+  @override bool shouldRepaint(covariant _StitchPainter old) => old.base!=base;
 }
 
 class KnitBackdrop extends StatelessWidget {
@@ -1340,13 +1348,21 @@ class KnitBackdrop extends StatelessWidget {
 class _KnitPainter extends CustomPainter {
   final Color base; _KnitPainter(this.base);
   @override void paint(Canvas canvas, Size size) {
-    canvas.drawRect(Offset.zero & size, Paint()..color=base);
-    final p=Paint()..color=Colors.white.withValues(alpha:.28)..strokeWidth=2..strokeCap=StrokeCap.round;
-    for(double y=0;y<size.height+12;y+=13) {
-      for(double x=0;x<size.width+12;x+=12) {
-        final cx=x+((y/13).floor().isEven?0:6);
-        canvas.drawLine(Offset(cx-3,y-3),Offset(cx+3,y+3),p);
-        canvas.drawLine(Offset(cx+3,y-3),Offset(cx-3,y+3),p);
+    canvas.drawRect(Offset.zero & size, Paint()..shader=LinearGradient(
+      begin: Alignment.topLeft,end: Alignment.bottomRight,
+      colors:[Color.lerp(base,Colors.white,.10)!,base,Color.lerp(base,Colors.black,.18)!]
+    ).createShader(Offset.zero & size));
+    final shadow=Paint()..color=Colors.black.withValues(alpha:.22)..strokeWidth=4
+      ..strokeCap=StrokeCap.round..style=PaintingStyle.stroke;
+    final shine=Paint()..color=Colors.white.withValues(alpha:.22)..strokeWidth=2.3
+      ..strokeCap=StrokeCap.round..style=PaintingStyle.stroke;
+    for(double y=-4;y<size.height+16;y+=15) {
+      for(double x=-4;x<size.width+16;x+=15) {
+        final cx=x+((y/15).floor().isEven?0:7.5);
+        final path=Path()..moveTo(cx-5,y-5)..cubicTo(cx-7,y+1,cx-2,y+7,cx,y+7)
+          ..cubicTo(cx+2,y+7,cx+7,y+1,cx+5,y-5);
+        canvas.drawPath(path,shadow);
+        canvas.drawPath(path.shift(const Offset(-1.3,-1.5)),shine);
       }
     }
   }
